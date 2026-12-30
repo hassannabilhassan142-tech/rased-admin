@@ -625,3 +625,24 @@ html[data-design] table.grid thead th.name-col,
 html[data-design] table.grid td.name-col{width:var(--design-name-col); min-width:var(--design-name-col); max-width:var(--design-name-col)}
 /* سكينة: اسم الطالب بخط العرض أميري في رؤوس الشاشات */
 html[data-design="sikina"] .appbar .title{font-family:"Amiri",serif; font-size:21px}
+/* عنوان الأسبوع جوه قايمة أعمدة الدرجات — زي البرنامج القديم */
+.wkhead{font-family:var(--font-head); font-weight:700; font-size:var(--fs-small); color:var(--teal-700); background:var(--teal-100); border-radius:8px; padding:6px 10px; margin:10px 0 4px}
+html[data-theme="dark"] .wkhead{color:var(--teal-500)}
+
+/* ---------- نفس التصميمات في الوضع الليلي: ألوان مميزة لكل واحد عشان التبديل يبان فورًا ---------- */
+html[data-design="sikina"][data-theme="dark"]{
+  --teal-900:#0E1416; --teal-700:#1E6A78; --teal-500:#39A7B8; --teal-100:#22333A;
+  --gold:#D6B36A; --gold-soft:#2A2317;
+  --ink:#F2EDE3; --ink2:#B9AE9C; --line:#2E2A20; --bg:#14110C; --surface:#1C1811;
+}
+html[data-design="misatra"][data-theme="dark"]{
+  --teal-900:#07191D; --teal-700:#14606F; --teal-500:#2AA3B8; --teal-100:#13272C;
+  --gold:#C9A227; --gold-soft:#2A2415;
+  --ink:#E6F1F3; --ink2:#93AAB0; --line:#22343A; --bg:#0A1214; --surface:#111C1F;
+}
+html[data-design="nahar"][data-theme="dark"]{
+  --teal-900:#0A2A31; --teal-700:#17697A; --teal-500:#33B0C2; --teal-100:#1E2E33;
+  --gold:#E8B14A; --gold-soft:#2E2413;
+  --ink:#FBF3E6; --ink2:#C8B79C; --line:#3A2E1C; --bg:#17120B; --surface:#211A10;
+}
+html[data-design="nahar"][data-theme="dark"] .appbar{background:linear-gradient(160deg,#0F4D5A 0%,#0C3F4A 62%,#092F37 100%)}
