@@ -1,6 +1,6 @@
 // sw.js — عمل أوفلاين كامل. التحديث مش بيتنفذ لوحده في نص الشغل:
 // لما تنزل نسخة جديدة، التطبيق بيعرض شريط «فيه نسخة جديدة» والمستخدم هو اللي يضغط تحديث.
-const CACHE = 'rased-admin-1-6';
+const CACHE = 'rased-admin-1-7';
 const ASSETS = [
   './',
   './index.html',
@@ -36,6 +36,7 @@ const ASSETS = [
   './views-video.js',
   './admin-boot.js',
   './api.js',
+  './telemetry.js',
   './views-welcome.js',
   './views-manager.js',
   './views-admin.js',

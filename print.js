@@ -97,6 +97,7 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
 }
 
 export function printRegister(html){
+  import('./telemetry.js').then(m => m.track('print_register')).catch(() => {});
   const root = document.getElementById('print-root');
   root.innerHTML = html;
   const done = () => { window.removeEventListener('afterprint', done); root.innerHTML = ''; };

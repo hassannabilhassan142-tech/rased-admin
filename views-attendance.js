@@ -120,6 +120,7 @@ export async function renderAttendanceView(root, classId){
     }
     const rows = students.map(s => ({ id: `${classId}::${date}::${s.id}`, classId, date, studentId: s.id, status: 'present', at: Date.now() }));
     await db.bulkPut('attendance', rows);
+    import('./telemetry.js').then(m => m.track('attendance_saved')).catch(() => {});
     rows.forEach(r => statusOf.set(r.studentId, 'present'));
     invalidate(classId);
     flashSaved();

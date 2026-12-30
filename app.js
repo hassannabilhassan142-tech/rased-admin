@@ -17,6 +17,7 @@ import { renderAdsAdmin } from './views-ads.js';
 import { renderPayView } from './views-pay.js';
 import { renderVideoView, maybeShowVideoPrompt } from './views-video.js';
 import { renderManagerView } from './views-manager.js';
+import { track, setContext, startTelemetry } from './telemetry.js';
 import { renderAdminView } from './views-admin.js';
 import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
 import { icon } from './icons.js';
@@ -63,6 +64,7 @@ async function route(){
   const hash = location.hash || '#/home';
   const [, segRaw, a, b] = hash.split('/');
   const seg = String(segRaw || '').split('?')[0];      // #/video?t=120 → video
+  try { track('screen', { screen: seg }); } catch {}
   window.scrollTo(0, 0);
   try {
     if (seg === 'home') return renderHome();
@@ -250,6 +252,7 @@ async function addClassFlow(){
   const grade = await promptDialog({ title: 'الصف', label: 'الصف الدراسي', placeholder: 'مثال: الثالث الابتدائي', value: '' });
   const id = 'cl-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
   await db.put('classes', { id, name: name.trim(), grade: (grade || '').trim(), stage: state.settings.stage, createdAt: Date.now() });
+  track('class_added');
   await reloadClasses();
   invalidate(id);
   toast('الفصل اتضاف', 'ok');
@@ -682,6 +685,22 @@ async function boot(){
     await reloadClasses();
   }
   applyTheme(state.settings.theme);
+  startTelemetry();
+  (async () => {
+    const a = state.activation || {};
+    const classes = await db.all('classes').catch(() => []);
+    const students = await db.all('students').catch(() => []);
+    const grades = await db.all('grades').catch(() => []);
+    setContext({
+      name: state.settings.leadName || state.settings.teacher || '',
+      phone: state.settings.leadPhone || '',
+      tier: a.tier || 'trial',
+      subEnd: a.expires || '',
+      daysLeft: Number.isFinite(a.daysLeft) ? a.daysLeft : null,
+      classes: classes.length, students: students.length, grades: grades.length
+    });
+    track('app_open');
+  })().catch(() => {});
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (state.settings.theme === 'auto') applyTheme('auto');
   });

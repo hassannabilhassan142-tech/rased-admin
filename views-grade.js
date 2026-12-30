@@ -5,6 +5,7 @@ import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate,
 import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js';
 import { validateGrade, gradeLabel, sortStudents } from './calc.js';
 import { icon } from './icons.js';
+import { track } from './telemetry.js';
 
 let ROW_H = 52;   // بنقيسه من أول صف بعد الرسم وبنصحّحه لوحده
 
@@ -272,6 +273,7 @@ export async function renderGradeView(root, classId){
     rs.invalid.delete(c);
     rs.vals[c] = res.empty ? null : res.value;
     setGrade(cls.id, rs.st.id, a.id, res.empty ? null : res.value);
+    track('grade_saved');
     flashSaved();
     if (res.empty) await db.del('grades', `${a.id}::${rs.st.id}`);
     else await db.put('grades', { id: `${a.id}::${rs.st.id}`, aid: a.id, sid: rs.st.id, value: res.value, at: Date.now() });

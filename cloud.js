@@ -109,3 +109,11 @@ export async function adminActivate(settings, key, id){
 export async function adminLeads(settings, key){
   return call(settings, '/api/admin/leads', { key });
 }
+
+export async function adminActivity(settings, key){
+  return call(settings, '/api/admin/activity', { key });
+}
+
+export async function adminEvents(settings, key, device){
+  return call(settings, '/api/admin/events?device=' + encodeURIComponent(device), { key });
+}

@@ -14,6 +14,7 @@ const SCHOOL_OPTS = SCHOOL_BUNDLES.map(b => ({
 const OPTIONS = [PRICES.B, PRICES.P, ...SCHOOL_OPTS];
 
 export function renderPayView(root){
+  import('./telemetry.js').then(m => m.track('pay_opened')).catch(() => {});
   const qs = new URLSearchParams((location.hash.split('?')[1] || ''));
   const wanted = qs.get('school');
   let tier = SCHOOL_OPTS.some(o => o.code === wanted) ? wanted : 'P';

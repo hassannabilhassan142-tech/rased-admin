@@ -5,6 +5,7 @@ import { escapeHtml, toast, modal, confirmDialog } from './util.js';
 import { state } from './store.js';
 import { getSettings, saveSettings } from './db.js';
 import { icon } from './icons.js';
+import { track } from './telemetry.js';
 
 export async function renderActivationView(root){
   const a = await getActivation();
@@ -93,6 +94,7 @@ export async function renderActivationView(root){
     const input = root.querySelector('#code-in');
     const msg = root.querySelector('#act-msg');
     const res = await activate(input.value);
+    if (res && res.ok) track('activated', { tier: res.tier });
     if (res.ok) {
       msg.innerHTML = `<p class="small" style="color:var(--ok);font-weight:700">تم التفعيل${res.convertedFrom ? ' — الكود القديم اتحول لكود جديد' : ''} · ${escapeHtml(res.termLabel || '')}</p>`;
       toast('رصد برو اتفعّل', 'ok');

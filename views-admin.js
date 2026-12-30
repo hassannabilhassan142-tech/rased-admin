@@ -1,5 +1,5 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads } from './cloud.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents } from './cloud.js';
 import { mintCode, currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
@@ -23,6 +23,7 @@ export async function renderAdminView(root){
         <button class="btn sm" data-tab="orders" aria-pressed="true">الطلبات</button>
         <button class="btn sm" data-tab="bundles" aria-pressed="false">الباقات</button>
         <button class="btn sm" data-tab="leads" aria-pressed="false">العملاء المحتملون</button>
+        <button class="btn sm" data-tab="activity" aria-pressed="false">النشاط المباشر</button>
         <button class="btn sm" data-tab="codes" aria-pressed="false">توليد الأكواد</button>
       </div>
       <div id="adm-pane" style="margin-top:12px"></div>
@@ -44,6 +45,7 @@ export async function renderAdminView(root){
     if (tab === 'orders') return drawOrders();
     if (tab === 'bundles') return drawBundles();
     if (tab === 'leads') return drawLeads();
+    if (tab === 'activity') return drawActivity();
     return drawCodes();
   }
 
@@ -100,6 +102,97 @@ export async function renderAdminView(root){
           <a class="btn sm" style="margin-top:8px" href="${waLink(l)}" target="_blank" rel="noopener">كلّمه على واتساب</a>
         </div>`).join('');
     } catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
+  }
+
+  let activityTimer = null;
+  let activityFilter = 'all';
+  const clearActivityTimer = () => { if (activityTimer){ clearInterval(activityTimer); activityTimer = null; } };
+
+  function tierBadge(u){
+    const days = u.days_left;
+    const tier = u.tier || 'trial';
+    const names = { trial: 'تجربة', B: 'أساسي', P: 'برو', S: 'مدرسة' };
+    if (tier === 'trial') return { cls: 'info', text: 'تجربة' + (Number.isFinite(days) ? ` · باقي ${days} يوم` : '') };
+    if (Number.isFinite(days) && days < 0) return { cls: 'err', text: `${names[tier]} · منتهي` };
+    if (Number.isFinite(days) && days <= 7) return { cls: 'warn', text: `${names[tier]} · باقي ${days} يوم` };
+    return { cls: 'ok', text: `${names[tier]}${Number.isFinite(days) ? ` · باقي ${days} يوم` : ''}` };
+  }
+
+  const ago = iso => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    const m = Math.round((Date.now() - d.getTime()) / 60000);
+    if (m < 1) return 'الآن';
+    if (m < 60) return `من ${m} دقيقة`;
+    const h = Math.round(m / 60);
+    if (h < 24) return `من ${h} ساعة`;
+    return `من ${Math.round(h / 24)} يوم`;
+  };
+
+  async function drawActivity(){
+    clearActivityTimer();
+    pane.innerHTML = '<p class="small muted">بيحمّل…</p>';
+    let users = [];
+    try {
+      const r = await adminActivity(settings, key);
+      users = r.users || [];
+    } catch (e){
+      pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`;
+      return;
+    }
+    const now = Date.now();
+    const lastMs = u => new Date(u.last_seen || 0).getTime();
+    const filtered = users.filter(u => {
+      if (activityFilter === 'active24') return now - lastMs(u) < 86400000;
+      if (activityFilter === 'stopped') return now - lastMs(u) > 3 * 86400000;
+      if (activityFilter === 'payNoBuy') return Number(u.pay_opens || 0) > 0 && (u.tier === 'trial' || !u.tier);
+      if (activityFilter === 'expiring') return Number.isFinite(u.days_left) && u.days_left >= 0 && u.days_left <= 7;
+      if (activityFilter === 'expired') return Number.isFinite(u.days_left) && u.days_left < 0;
+      return true;
+    }).sort((a, b) => lastMs(b) - lastMs(a));
+
+    const filters = [
+      ['all', 'الأحدث نشاطًا'], ['active24', 'نشطين ٢٤ ساعة'], ['stopped', 'وقفوا'],
+      ['payNoBuy', 'فتحوا الدفع ومشتروش'], ['expiring', 'قرب ينتهي'], ['expired', 'منتهي']
+    ];
+
+    pane.innerHTML = `
+      <div class="btnrow" style="margin-bottom:10px">
+        ${filters.map(([k, label]) => `<button class="btn sm" data-f="${k}" aria-pressed="${k === activityFilter}">${label}</button>`).join('')}
+        <button class="btn sm primary" id="act-refresh">حدّث</button>
+      </div>
+      <p class="tiny muted" style="margin-bottom:10px">${filtered.length} مستخدم · بيتحدّث لوحده كل ٢٠ ثانية</p>
+      ${filtered.length ? filtered.map(u => {
+        const b = tierBadge(u);
+        return `<div class="card" style="margin-bottom:10px">
+          <div class="row between"><b>${escapeHtml(u.name || 'بدون اسم')}</b>
+            <span class="badge ${b.cls}">${escapeHtml(b.text)}</span></div>
+          <div class="small muted">${escapeHtml(u.phone || '—')} · جهاز ${escapeHtml(u.device || '')}</div>
+          <div class="small muted">فصول ${u.classes ?? 0} · طلاب ${u.students ?? 0} · درجات ${u.grades ?? 0} · فتح الدفع ${u.pay_opens ?? 0}</div>
+          <div class="tiny muted">آخر ظهور ${escapeHtml(ago(u.last_seen))} · آخر شاشة ${escapeHtml(u.screen || '—')}${u.sub_end ? ` · ينتهي ${escapeHtml(String(u.sub_end).slice(0, 10))}` : ''}</div>
+          <button class="btn sm" data-tl="${escapeHtml(u.device)}" style="margin-top:8px">الخط الزمني</button>
+          <div id="tl-${escapeHtml(u.device)}" style="margin-top:8px"></div>
+        </div>`;
+      }).join('') : '<p class="small muted">مفيش بيانات في الفلتر ده.</p>'}`;
+
+    pane.querySelectorAll('[data-f]').forEach(btn => btn.addEventListener('click', () => { activityFilter = btn.dataset.f; drawActivity(); }));
+    pane.querySelector('#act-refresh')?.addEventListener('click', () => drawActivity());
+    pane.querySelectorAll('[data-tl]').forEach(btn => btn.addEventListener('click', async () => {
+      const box = pane.querySelector('#tl-' + btn.dataset.tl);
+      if (box.dataset.open === '1'){ box.innerHTML = ''; box.dataset.open = ''; return; }
+      box.innerHTML = '<p class="tiny muted">بيحمّل…</p>';
+      try {
+        const { events } = await adminEvents(settings, key, btn.dataset.tl);
+        box.dataset.open = '1';
+        const names = { app_open: 'فتح البرنامج', screen: 'شاشة', class_added: 'ضاف فصل', student_added: 'ضاف طالب', grade_saved: 'رصد درجة', attendance_saved: 'سجل غياب', print_register: 'طبع سجل', excel_export: 'صدّر إكسل', pay_opened: 'فتح الدفع', activated: 'فعّل كود' };
+        box.innerHTML = (events || []).map(e => {
+          const t = names[e.type] || e.type;
+          const meta = e.type === 'screen' ? (JSON.parse(e.meta || '{}').screen || '') : '';
+          return `<div class="tiny muted" style="border-top:1px solid var(--line);padding:6px 0">${escapeHtml(String(e.created_at).slice(0, 16).replace('T', ' '))} · ${escapeHtml(t)} ${escapeHtml(meta)}</div>`;
+        }).join('') || '<p class="tiny muted">مفيش أحداث.</p>';
+      } catch (e){ box.innerHTML = `<p class="tiny" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
+    }));
+    activityTimer = setInterval(() => { if (tab === 'activity') drawActivity(); }, 20000);
   }
 
   function drawCodes(){

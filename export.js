@@ -149,6 +149,7 @@ function safeName(s){
 }
 
 export function exportClassExcel(args){
+  import('./telemetry.js').then(m => m.track('excel_export')).catch(() => {});
   const blob = buildClassWorkbook(args);
   return { blob, filename: `رصد-برو-درجات-${safeName(args.cls.name)}-${fileStamp()}.xlsx` };
 }
