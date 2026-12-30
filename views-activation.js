@@ -22,7 +22,7 @@ export async function renderActivationView(root){
              <p class="tiny muted" style="margin-top:4px">${escapeHtml(tierInfo(a.tier)?.note || '')}</p>
              <p class="tiny muted" style="margin-top:6px">الكود: ${escapeHtml(a.code)}</p>
              <button class="btn danger block" id="deact" style="margin-top:12px">إلغاء التفعيل من الجهاز</button>`
-          : `<p class="small muted">في نسخة التجربة: الفصول والطلاب، الرصد، الغياب، المتوسطات، السجل والطباعة، تصدير إكسل، والنسخة الاحتياطية.</p>
+          : `<p class="small muted">في نسخة التجربة: الفصول والطلاب والرصد بس. السجل والطباعة مع الأساسي (٥٠ جنيه/ترم)، والباقي مع برو (١٠٠).</p>
              <p class="small" style="margin-top:8px">التحليلات وكارت الطالب ورابط ولي الأمر وتقارير المدير محتاجة كود.</p>`}
       </div>
 
