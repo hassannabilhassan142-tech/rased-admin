@@ -51,3 +51,39 @@ export async function seedDemoData(db, settings){
   await db.bulkPut('attendance', att);
   return { classId, students: students.length };
 }
+
+/** بيانات مدرسة تجريبية لتقرير المدير: ٣ فصول بمعلمين مختلفين */
+export async function seedSchoolDemo(db, settings){
+  const now = Date.now();
+  const teachers = ['أ. محمود سيد', 'أ. سارة علي', 'أ. كريم فتحي'];
+  const names = DEMO_NAMES;
+  for (let ci = 0; ci < 3; ci++){
+    const classId = `cl-school-${ci}`;
+    const cls = { id: classId, name: `${ci + 2}/${1 + ci}`, grade: ci === 0 ? 'الثاني الابتدائي' : (ci === 1 ? 'الثالث الابتدائي' : 'الرابع الابتدائي'), stage: settings.stage || 'ابتدائي', teacher: teachers[ci], subject: settings.subject || 'رياضيات', createdAt: now + ci, demo: true };
+    await db.put('classes', cls);
+    const studs = names.slice(ci * 5, ci * 5 + 12).map((name, i) => ({ id: `st-school-${ci}-${i}`, classId, name, order: i, seat: 200 + i, createdAt: now }));
+    await db.bulkPut('students', studs);
+    const weeks = [
+      { title: 'الأسبوع الأول', max: 10, date: '2026-09-24' },
+      { title: 'الأسبوع الثاني', max: 10, date: '2026-10-01' },
+      { title: 'اختبار الشهر', max: 20, date: '2026-10-15' }
+    ];
+    const as = weeks.map((w, i) => ({ id: `as-school-${ci}-${i}`, classId, title: w.title, max: w.max, date: w.date, kind: i === 2 ? 'شهري' : 'أسبوعي', createdAt: now + i }));
+    await db.bulkPut('assessments', as);
+    const grades = [];
+    studs.forEach((st, si) => as.forEach((a, ai) => {
+      if ((si + ai + ci) % 6 === 2) return;
+      const ratio = 0.45 + ((si * 11 + ai * 7 + ci * 5) % 55) / 100;
+      grades.push({ id: `${a.id}::${st.id}`, aid: a.id, sid: st.id, value: Math.round(a.max * ratio), at: now - (2 - ai) * 86400000 });
+    }));
+    await db.bulkPut('grades', grades);
+    const att = [];
+    for (const d of ['2026-10-04', '2026-10-05', '2026-10-06']){
+      studs.forEach((st, si) => {
+        const absent = (si + ci) % 9 === 0;
+        att.push({ id: `${classId}::${d}::${st.id}`, classId, date: d, studentId: st.id, status: absent ? 'absent' : 'present', at: now });
+      });
+    }
+    await db.bulkPut('attendance', att);
+  }
+}

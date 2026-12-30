@@ -16,6 +16,7 @@ import { renderAssistantView } from './views-assistant.js';
 import { renderAdsAdmin } from './views-ads.js';
 import { renderPayView } from './views-pay.js';
 import { renderVideoView, maybeShowVideoPrompt } from './views-video.js';
+import { renderManagerView } from './views-manager.js';
 import { renderAdminView } from './views-admin.js';
 import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
 import { icon } from './icons.js';
@@ -76,6 +77,7 @@ async function route(){
     if (seg === 'activate') return wrap(async () => renderActivationView(app));
     if (seg === 'pay') return wrap(async () => renderPayView(app));
     if (seg === 'video') return wrap(async () => renderVideoView(app));
+    if (seg === 'manager') return guard('manager-reports', '#/more', async () => renderManagerView(app));
     if (seg === 'admin') return wrap(async () => renderAdminView(app));
     if (seg === 'assistant') return guard('assistant', '#/more', async () => renderAssistantView(app));
     if (seg === 'ads-admin') return guard('ads', '#/more', async () => renderAdsAdmin(app));
@@ -377,6 +379,8 @@ async function renderMore(){
         <div class="item" id="theme-row"><div class="avatar">${icon('moon',20)}</div>
           <div class="meta"><div class="t">الوضع الليلي</div><div class="s">${document.documentElement.dataset.theme === 'dark' ? 'مفتوح' : 'مقفول'}</div></div>
           <button class="btn sm" id="theme-toggle">${document.documentElement.dataset.theme === 'dark' ? 'قفل' : 'فتح'}</button></div>
+        <div class="item" data-nav="#/manager"><div class="avatar">${icon('chart',20)}</div>
+          <div class="meta"><div class="t">تقارير المدير</div><div class="s">مستوى المدرسة — باقة المدرسة</div></div></div>
         <div class="item" data-nav="#/admin"><div class="avatar">${icon('key',20)}</div>
           <div class="meta"><div class="t">الإدارة</div><div class="s">الطلبات والباقات وتوليد الأكواد</div></div></div>
         <div class="item" data-nav="#/ads-admin"><div class="avatar">${icon('megaphone',20)}</div>
@@ -664,10 +668,11 @@ async function boot(){
   const params = new URLSearchParams(location.search);
   if (params.get('demo') === '1') setDemoMode();
   if (params.get('demo') === '1' && !state.settings.onboarded) {
-    const { seedDemoData } = await import('./seed.js');
+    const { seedDemoData, seedSchoolDemo } = await import('./seed.js');
     await saveSettings({ onboarded: true, teacher: 'أ. حسن نبيل', school: 'مدرسة النور الابتدائية', administration: 'إدارة وسط القاهرة', directorate: 'مديرية التربية والتعليم بالقاهرة', subject: 'رياضيات', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول' });
     state.settings = await getSettings();
     await seedDemoData(db, state.settings);
+    await seedSchoolDemo(db, state.settings);
     await reloadClasses();
   }
   applyTheme(state.settings.theme);
