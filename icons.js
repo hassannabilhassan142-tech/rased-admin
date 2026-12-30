@@ -6,7 +6,7 @@ const P = {
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-5"/><path d="M12 8h.01"/>',
   megaphone: '<path d="m3 11 18-6v14L3 13z"/><path d="M11.6 16.8 10 22H7l-1.5-6"/>',
-  key: '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.4-8.4"/><path d="m17 4 3 3"/><path d="m15 6 3 3"/>',
+  key: '<circle cx="7" cy="12" r="4"/><circle cx="7" cy="12" r="1.4"/><path d="M11 12h9"/><path d="M16.5 12v3.2"/><path d="M19.5 12v2.2"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h7"/><path d="M8 11h7"/>',
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.1"/><path d="M17.5 20a5.5 5.5 0 0 0-2-4.3"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',

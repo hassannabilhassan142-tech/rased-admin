@@ -1,3 +1,4 @@
+export const BUILD = '25';
 // app.js — الهيكل، التوجيه، الرئيسية، الفصول، الإعدادات، النسخ الاحتياطي، أول تشغيل
 import { t, getLang, setLang, applyDir, installTranslator, translateTree } from './i18n.js';
 import { db, getSettings, saveSettings, hasData, wipeAll } from './db.js';
@@ -392,7 +393,7 @@ async function renderMore(){
         <div class="item" data-nav="#/ads-admin"><div class="avatar">${icon('megaphone',20)}</div>
           <div class="meta"><div class="t">إدارة الإعلانات</div><div class="s">محمية برمز — للمعلنين</div></div></div>
         <div class="item" data-nav="#/about"><div class="avatar">${icon('info',20)}</div>
-          <div class="meta"><div class="t">عن رصد برو</div><div class="s">الإصدار 2.0</div></div></div>
+          <div class="meta"><div class="t">عن رصد برو</div><div class="s">الإصدار 2.0 · بناء ${BUILD}</div></div></div>
       </div>
       <p class="tiny muted" style="margin-top:18px;text-align:center">رصد برو بيشتغل على جهازك بدون إنترنت. بياناتك مش بتطلع من الموبايل إلا لو انت صدّرتها بنفسك.</p>
     </main>`);
