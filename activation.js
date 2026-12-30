@@ -101,7 +101,8 @@ export function termLabel(termIdx){
 }
 
 /** التحقق من إيصال السيرفر بالمفتاح العام (المفتاح الخاص مش موجود هنا خالص) */
-const PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'NCAT66JgQHTwMmOKO-v91RgX8eYdedZM5EudNCgLoDQ', y: 'c5phHjVm0fDPsgx6QyRdOSas35IMk7NFK0uji_MHHHw' };
+const PUBLIC_SPKI = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENCAT66JgQHTwMmOKo+v91RgX8eYdedZM5EudNCgLoDRzmmEeNWbR8M+yDHpDJF05JqzfkgyTs0UrS6OL8wccfA==';
+function publicKeyBytes(){ const bin = atob(PUBLIC_SPKI); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
 
 function b64urlToBytes(str){
   const b = str.replace(/-/g, '+').replace(/_/g, '/');
@@ -114,7 +115,7 @@ export async function verifyReceipt(receipt){
   try {
     const [dataPart, sigPart] = String(receipt || '').split('.');
     if (!dataPart || !sigPart) return null;
-    const key = await crypto.subtle.importKey('jwk', PUBLIC_JWK, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const key = await crypto.subtle.importKey('spki', publicKeyBytes(), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64urlToBytes(sigPart), b64urlToBytes(dataPart));
     if (!ok) return null;
     return JSON.parse(new TextDecoder().decode(b64urlToBytes(dataPart)));

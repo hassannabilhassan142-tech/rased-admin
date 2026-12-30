@@ -2,11 +2,8 @@
 // التطبيق فيه المفتاح العام بس. مفيش أي مفتاح سري هنا.
 import { deviceId } from './activation.js';
 
-export const PUBLIC_KEY_JWK = {
-  kty: 'EC', crv: 'P-256',
-  x: 'NCAT66JgQHTwMmOKo-v91RgX8eYdedZM5EudNCgLoDQ',
-  y: 'c5phHjVm0fDPsgx6QyRdOSas35IMk7NFK0uji_MHHHw'
-};
+export const PUBLIC_SPKI = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAENCAT66JgQHTwMmOKo+v91RgX8eYdedZM5EudNCgLoDRzmmEeNWbR8M+yDHpDJF05JqzfkgyTs0UrS6OL8wccfA==';
+function publicKeyBytes(){ const bin = atob(PUBLIC_SPKI); return Uint8Array.from(bin, c => c.charCodeAt(0)); }
 
 const DEFAULT_URL = 'https://rased-worker.hassan-nabilhassan142.workers.dev';
 const KEY_QUEUE = 'rased-pending-order';
@@ -73,7 +70,7 @@ export async function verifyReceipt(receipt){
   if (!receipt || typeof receipt !== 'string' || !receipt.includes('.')) return null;
   const [payloadB64, sigB64] = receipt.split('.');
   try {
-    const key = await crypto.subtle.importKey('jwk', PUBLIC_KEY_JWK, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const key = await crypto.subtle.importKey('spki', publicKeyBytes(), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
     const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64uToBytes(sigB64), b64uToBytes(payloadB64));
     if (!ok) return null;
     const payload = JSON.parse(new TextDecoder().decode(b64uToBytes(payloadB64)));
