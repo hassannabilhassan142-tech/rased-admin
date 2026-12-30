@@ -1,6 +1,6 @@
 // clsswitch.js — تبديل سريع بين الفصول والمواد من فوق في شاشات الفصل
-import { db } from './db.js?v=161';
-import { escapeHtml } from './util.js?v=161';
+import { db } from './db.js?v=162';
+import { escapeHtml } from './util.js?v=162';
 
 export async function classSwitcherHtml(currentId, seg){
   const classes = await db.all('classes');

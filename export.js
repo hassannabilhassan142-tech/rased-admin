@@ -1,7 +1,7 @@
 // export.js — تصدير إكسل بمعادلات حقيقية (SUM / AVERAGE / COUNTIF / IF / MAX / MIN)
-import { buildWorkbook, STYLE, colName } from './xlsx.js?v=161';
-import { computeRows, sortStudents, sortAssessments, absenceCounts, ATT_STATUS } from './calc.js?v=161';
-import { fileStamp } from './util.js?v=161';
+import { buildWorkbook, STYLE, colName } from './xlsx.js?v=162';
+import { computeRows, sortStudents, sortAssessments, absenceCounts, ATT_STATUS } from './calc.js?v=162';
+import { fileStamp } from './util.js?v=162';
 
 function titleRow(text, span){
   const row = [{ v: text, s: STYLE.title }];
@@ -192,7 +192,7 @@ function safeName(s){
 }
 
 export function exportClassExcel(args){
-  import('./telemetry.js?v=161').then(m => m.track('excel_export')).catch(() => {});
+  import('./telemetry.js?v=162').then(m => m.track('excel_export')).catch(() => {});
   const blob = buildClassWorkbook(args);
   const tag = args.order === 'control' ? 'كنترول-' : '';
   return { blob, filename: `رصد-برو-${tag}درجات-${safeName(args.cls.name)}-${fileStamp()}.xlsx` };

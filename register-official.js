@@ -1,9 +1,9 @@
 // register-official.js — السجل الرسمي زي برنامج رصد القديم (v581) بالحرف.
 // ابتدائي: ١٣ صفحة — غلاف، ٥ صفحات درجات (٤ أسابيع في الصفحة)، ٥ صفحات غياب، غياب كل يوم، محضر غلق.
 // إعدادي: ١٤ صفحة — غلاف، محضر فتح، (غياب + درجات) × ٥، غياب كل يوم، محضر غلق.
-import { planFor } from './defaults.js?v=161';
-import { sortStudents } from './calc.js?v=161';
-import { escapeHtml, fmt } from './util.js?v=161';
+import { planFor } from './defaults.js?v=162';
+import { sortStudents } from './calc.js?v=162';
+import { escapeHtml, fmt } from './util.js?v=162';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const ar = n => String(n === null || n === undefined ? '' : n).replace(/[0-9]/g, d => AR[+d]);
@@ -275,12 +275,12 @@ function absenceSheet(ctx){
       let cnt = 0;
       const tds = ds.map(d => {
         const s = d ? status(st.id, d) : null;
-        if (s === 'absent' || s === 'excused') cnt++;
-        return `<td>${s === 'absent' ? 'غ' : s === 'excused' ? 'ب' : ''}</td>`;
+        if (s === 'absent') cnt++;                 // «ع» مش غياب — مش بيتحسب في العدد
+        return `<td>${s === 'absent' ? 'غ' : s === 'excused' ? 'ع' : ''}</td>`;
       }).join('');
       return tds + `<td class="rg-sum">${cnt ? ar(cnt) : ''}</td>`;
     }).join('');
-    const tot = att.filter(r => r.studentId === st.id && (r.status === 'absent' || r.status === 'excused')).length;
+    const tot = att.filter(r => r.studentId === st.id && r.status === 'absent').length;
     const tail = isLast ? `<td>${tot ? ar(tot) : ''}</td><td></td><td class="rg-sum">${tot ? ar(tot) : ''}</td>` : '';
     return `<tr><td class="rg-no">${ar(i + 1)}</td><td class="rg-nm${nmCls(st.name)}">${V(st.name)}</td>${cells}${tail}</tr>`;
   }).join('');
@@ -356,7 +356,9 @@ function dailyLogPage(ctx){
   const { settings, cls, prep, n, total, kind } = ctx;
   const { att, sts, weekDates, perTerm } = prep;
   const byName = new Map(sts.map(s => [s.id, s.name]));
-  const dates = [...new Set(att.filter(r => r.status === 'absent' || r.status === 'excused').map(r => r.date))].sort();
+  // زي البرنامج القديم: ورقة «غياب كل يوم» بتعدّ الغياب بس (حالة absent).
+  // اللي بعذر («ع») مش غايب ومش بيتحسب في العدد ولا في الأسماء.
+  const dates = [...new Set(att.filter(r => r.status === 'absent').map(r => r.date))].sort();
   const dayName = iso => {
     const d = new Date(iso + 'T00:00:00').getDay(); // 0=الأحد
     const names = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -371,7 +373,7 @@ function dailyLogPage(ctx){
     return null;
   };
   const rows = dates.map((d, i) => {
-    const abs = att.filter(r => r.date === d && (r.status === 'absent' || r.status === 'excused'));
+    const abs = att.filter(r => r.date === d && r.status === 'absent');
     const w = weekOf(d);
     return `<tr>
       <td>${latDate(d)}</td>

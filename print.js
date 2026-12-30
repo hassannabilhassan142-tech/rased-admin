@@ -1,7 +1,7 @@
 // print.js — معاينة وطباعة سجل A4 (بدون نقط فاضية، وبدون تقطيع أسماء)
-import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js?v=161';
-import { escapeHtml, fmt, fmtDate, todayISO } from './util.js?v=161';
-import { t, getLang } from './i18n.js?v=161';
+import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js?v=162';
+import { escapeHtml, fmt, fmtDate, todayISO } from './util.js?v=162';
+import { t, getLang } from './i18n.js?v=162';
 
 /** قيمة نصية معزولة الاتجاه: في الإنجليزي بتتقرا LTR فالأقواس تطلع صح */
 const V = (v) => {
@@ -116,7 +116,7 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
 }
 
 export function printRegister(html){
-  import('./telemetry.js?v=161').then(m => m.track('print_register')).catch(() => {});
+  import('./telemetry.js?v=162').then(m => m.track('print_register')).catch(() => {});
   const root = document.getElementById('print-root');
   root.innerHTML = html;   // الورق بيطلع طبق الأصل — مفيش أي علامة مائية
   const done = () => { window.removeEventListener('afterprint', done); root.innerHTML = ''; };

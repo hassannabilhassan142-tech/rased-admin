@@ -1,7 +1,7 @@
 // gate.js — شاشة «مقفول» واضحة: بتقول إيه المتاح في الباقة، ومش طريق مسدود
-import { accessInfo } from './activation.js?v=161';
-import { PRICES, VISIBLE_TIERS, priceLabel, FEATURE_TIER } from './pricing.js?v=161';
-import { icon } from './icons.js?v=161';
+import { accessInfo } from './activation.js?v=162';
+import { PRICES, VISIBLE_TIERS, priceLabel, FEATURE_TIER } from './pricing.js?v=162';
+import { icon } from './icons.js?v=162';
 
 const FEATURE_TEXT = {
   attendance: { title: 'الغياب والحضور', what: 'تسجيل غياب الفصل بضغطة واحدة، وتقرير أيام الغياب لكل طالب.' },
