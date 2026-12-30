@@ -1,8 +1,8 @@
 // views-video.js — شرح البرنامج بالفيديو (بيتحمل مرة واحدة وبعدها بيلعب أوفلاين)
-import { escapeHtml } from './util.js?v=162';
-import { icon } from './icons.js?v=162';
-import { getSettings, saveSettings } from './db.js?v=162';
-import { modal } from './util.js?v=162';
+import { escapeHtml } from './util.js?v=163';
+import { icon } from './icons.js?v=163';
+import { getSettings, saveSettings } from './db.js?v=163';
+import { modal } from './util.js?v=163';
 
 export const VIDEO_SRC = 'video/explain.mp4';
 export const VIDEO_POSTER = 'video/explain-poster.jpg';

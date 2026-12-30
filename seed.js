@@ -1,5 +1,5 @@
 // seed.js — ثوابت وبيانات تجريبية (للعرض فقط، بتتحمّل لو المستخدم طلب)
-import { t } from './i18n.js?v=162';
+import { t } from './i18n.js?v=163';
 export const STAGES = ['ابتدائي', 'إعدادي', 'ثانوي'];
 
 export const DEMO_NAMES = [

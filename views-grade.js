@@ -1,17 +1,17 @@
 // views-grade.js — شاشة الرصد: Enter بينقل، رفض الحروف والسالب، تحقق من الحد، رسم افتراضي للصفوف
-import { db } from './db.js?v=162';
-import { state, loadClass, setGrade, setAbsent, setShade, setExcused } from './store.js?v=162';
-import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate, promptDialog, confirmDialog, flashSaved as flashSavedChip } from './util.js?v=162';
-import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js?v=162';
-import { validateGrade, gradeLabel, sortStudents, filterByTerm, ALL_TERMS, ATT_STATUS } from './calc.js?v=162';
-import { icon } from './icons.js?v=162';
-import { logGradeChange } from './changelog.js?v=162';
-import { t } from './i18n.js?v=162';
-import { track } from './telemetry.js?v=162';
-import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=162';
-import { termBarHtml, bindTermBar } from './termbar.js?v=162';
-import { planFor, weekGroups, buildDefaultColumns } from './defaults.js?v=162';
-import { featureAllowed, freeColumnLimit } from './activation.js?v=162';
+import { db, getSettings } from './db.js?v=163';
+import { state, loadClass, setGrade, setAbsent, setShade, setExcused } from './store.js?v=163';
+import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate, promptDialog, confirmDialog, flashSaved as flashSavedChip } from './util.js?v=163';
+import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js?v=163';
+import { validateGrade, gradeLabel, sortStudents, filterByTerm, ALL_TERMS, ATT_STATUS } from './calc.js?v=163';
+import { icon } from './icons.js?v=163';
+import { logGradeChange } from './changelog.js?v=163';
+import { t } from './i18n.js?v=163';
+import { track } from './telemetry.js?v=163';
+import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=163';
+import { termBarHtml, bindTermBar } from './termbar.js?v=163';
+import { planFor, weekGroups, buildDefaultColumns } from './defaults.js?v=163';
+import { featureAllowed, freeColumnLimit } from './activation.js?v=163';
 
 let ROW_H = 52;   // بنقيسه من أول صف بعد الرسم وبنصحّحه لوحده
 const blkSel = new Map();   // مجموعة الأسابيع المختارة لكل فصل (1..5 | 'final' | 'all')
@@ -89,6 +89,8 @@ if (typeof window !== 'undefined' && !window.__rasedDbBlockedHooked){
 }
 
 export async function renderGradeView(root, classId){
+  // الإعدادات لازم تكون محمّلة قبل الرسم — لو الشاشة اتفتحت بلينك مباشر بدرى عن تحميلها
+  if (!state.settings){ try { state.settings = await getSettings(); } catch {} }
   const data = await loadClass(classId);
   if (!data) { root.innerHTML = '<div class="empty">الفصل مش موجود</div>'; return; }
   const { cls, students } = data;
@@ -158,7 +160,7 @@ export async function renderGradeView(root, classId){
       <p class="tiny muted g-only" style="margin-top:6px">الدرجة بتتحفظ لوحدها أول ما تخرج من الخانة. الحروف والسالبة مرفوضة، والدرجة أكبر من الحد بتتعلّم بالأحمر ومش بتتحسب.</p>
     </main>`;
 
-  bindClassSwitcher(root);
+  bindClassSwitcher(root, cls.id);
   bindTermBar(root, () => renderGradeView(root, classId));
   const holder = root.querySelector('#grid-holder');
   root.querySelector('#convert-legacy')?.addEventListener('click', async () => {

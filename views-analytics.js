@@ -1,10 +1,10 @@
 // views-analytics.js — تحليلات الفصل برسوم SVG بدون أي مكتبة
-import { loadClass, state } from './store.js?v=162';
-import { computeRows, absenceCounts, gradeLabel } from './calc.js?v=162';
-import { escapeHtml, fmt, toast, modal } from './util.js?v=162';
-import { featureAllowed } from './activation.js?v=162';
-import { icon } from './icons.js?v=162';
-import { getLang } from './i18n.js?v=162';
+import { loadClass, state } from './store.js?v=163';
+import { computeRows, absenceCounts, gradeLabel } from './calc.js?v=163';
+import { escapeHtml, fmt, toast, modal } from './util.js?v=163';
+import { featureAllowed } from './activation.js?v=163';
+import { icon } from './icons.js?v=163';
+import { getLang } from './i18n.js?v=163';
 
 const BUCKETS = [
   { label: 'ممتاز', min: 90, color: '#17794C' },
