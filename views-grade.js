@@ -1,17 +1,17 @@
 // views-grade.js — شاشة الرصد: Enter بينقل، رفض الحروف والسالب، تحقق من الحد، رسم افتراضي للصفوف
-import { db } from './db.js?v=160';
-import { state, loadClass, setGrade, setAbsent, setShade, setExcused } from './store.js?v=160';
-import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate, promptDialog, confirmDialog, flashSaved as flashSavedChip } from './util.js?v=160';
-import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js?v=160';
-import { validateGrade, gradeLabel, sortStudents, filterByTerm, ALL_TERMS, ATT_STATUS } from './calc.js?v=160';
-import { icon } from './icons.js?v=160';
-import { logGradeChange } from './changelog.js?v=160';
-import { t } from './i18n.js?v=160';
-import { track } from './telemetry.js?v=160';
-import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=160';
-import { termBarHtml, bindTermBar } from './termbar.js?v=160';
-import { planFor, weekGroups, buildDefaultColumns } from './defaults.js?v=160';
-import { featureAllowed, freeColumnLimit } from './activation.js?v=160';
+import { db } from './db.js?v=161';
+import { state, loadClass, setGrade, setAbsent, setShade, setExcused } from './store.js?v=161';
+import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate, promptDialog, confirmDialog, flashSaved as flashSavedChip } from './util.js?v=161';
+import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js?v=161';
+import { validateGrade, gradeLabel, sortStudents, filterByTerm, ALL_TERMS, ATT_STATUS } from './calc.js?v=161';
+import { icon } from './icons.js?v=161';
+import { logGradeChange } from './changelog.js?v=161';
+import { t } from './i18n.js?v=161';
+import { track } from './telemetry.js?v=161';
+import { classSwitcherHtml, bindClassSwitcher } from './clsswitch.js?v=161';
+import { termBarHtml, bindTermBar } from './termbar.js?v=161';
+import { planFor, weekGroups, buildDefaultColumns } from './defaults.js?v=161';
+import { featureAllowed, freeColumnLimit } from './activation.js?v=161';
 
 let ROW_H = 52;   // بنقيسه من أول صف بعد الرسم وبنصحّحه لوحده
 const blkSel = new Map();   // مجموعة الأسابيع المختارة لكل فصل (1..5 | 'final' | 'all')

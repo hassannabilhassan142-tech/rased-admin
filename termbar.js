@@ -1,7 +1,7 @@
 // termbar.js — اختيار الترم (أول/تاني/الاتنين) — بيحكم أعمدة الرصد والسجل والإكسل
-import { state } from './store.js?v=160';
-import { saveSettings } from './db.js?v=160';
-import { ALL_TERMS } from './calc.js?v=160';
+import { state } from './store.js?v=161';
+import { saveSettings } from './db.js?v=161';
+import { ALL_TERMS } from './calc.js?v=161';
 
 export const TERMS = ['الترم الأول', 'الترم الثاني', ALL_TERMS];
 
