@@ -153,7 +153,7 @@ export async function activate(rawCode){
   let res, data;
   try {
     res = await fetch(WORKER_URL + '/api/activate', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: (() => { const h = { 'Content-Type': 'application/json' }; try { const k = sessionStorage.getItem('rased-seller-key'); if (k) h.Authorization = 'Bearer ' + k; } catch {} return h; })(),
       body: JSON.stringify({ code: n, device: dev })
     });
     data = await res.json().catch(() => ({}));
