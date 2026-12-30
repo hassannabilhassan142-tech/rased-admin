@@ -36,7 +36,6 @@ export function renderLeadStep(root, { onDone }){
         <div class="field"><label for="wl-phone">رقم التليفون</label>
           <input id="wl-phone" class="input" dir="ltr" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel"></div>
         <button class="btn primary block" id="wl-go" style="margin-top:6px">دخول</button>
-        <p class="tiny muted" id="wl-msg" style="margin-top:8px">رقمك بيوصل لصاحب البرنامج عشان يبعتلك الكود لو حبيت تفعّل.</p>
       </div>
     </main>`;
 
@@ -105,7 +104,6 @@ export function renderWelcomeStep(root, { lead, onDone }){
         <div class="btnrow" id="wl-packs">
           ${OPTIONS.map(o => `<button class="btn sm" data-p="${o.code}" aria-pressed="${o.code === chosen}">${escapeHtml(o.name)} — ${o.price} ج</button>`).join('')}
         </div>
-        <p class="small" id="wl-pack-note" style="margin-top:10px;color:var(--teal-700);font-weight:700"></p>
       </div>
 
       <div class="card">
@@ -135,12 +133,10 @@ export function renderWelcomeStep(root, { lead, onDone }){
       <p class="tiny muted" style="text-align:center;margin-top:12px">التجربة ١٤ يوم — الرصد فقط. تقدر تفعّل في أي وقت.</p>
     </main>`;
 
-  const note = root.querySelector('#wl-pack-note');
   const wa = root.querySelector('#wl-wa');
   const packs = [...root.querySelectorAll('#wl-packs button')];
   const refresh = () => {
     const p = pack();
-    note.textContent = `${p.name} — ${p.price} جنيه للترم`;
     wa.href = waHref();
     packs.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === chosen)));
   };
