@@ -8,7 +8,7 @@ export const PUBLIC_KEY_JWK = {
   y: 'c5phHjVm0fDPsgx6QyRdOSas35IMk7NFK0uji_MHHHw'
 };
 
-const DEFAULT_URL = 'https://rased-orders.hassan.workers.dev';
+const DEFAULT_URL = 'https://rased-worker.hassan-nabilhassan142.workers.dev';
 const KEY_QUEUE = 'rased-pending-order';
 
 export function cloudUrl(settings){
