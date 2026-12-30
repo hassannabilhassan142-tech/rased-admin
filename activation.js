@@ -5,6 +5,9 @@ import { db, getSettings, saveSettings } from './db.js';
 import { WORKER_URL } from './api.js';
 import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, TRIAL_DAYS, TRIAL_FEATURES } from './pricing.js';
 
+const DEVICE_KEY = 'rased-device-id';   // نفس المفتاح اللي في api.js — رقم جهاز واحد للتطبيق كله
+const DEMO_KEY = 'rased-demo';
+
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // Crockford base32 (من غير I,L,O,U)
 const TERM_BASE_YEAR = 2026;
 const TERM_DAYS = 210;           // مدة الترم
@@ -146,11 +149,12 @@ export async function getActivation(){
 export async function activate(rawCode){
   const n = normalize(rawCode);
   if (!n) return { ok: false, reason: 'اكتب الكود' };
+  const dev = deviceId();          // رقم واحد ثابت للطلب وللمقارنة
   let res, data;
   try {
     res = await fetch(WORKER_URL + '/api/activate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: n, device: deviceId() })
+      body: JSON.stringify({ code: n, device: dev })
     });
     data = await res.json().catch(() => ({}));
   } catch {
@@ -158,10 +162,10 @@ export async function activate(rawCode){
   }
   if (!res.ok || data.ok === false) return { ok: false, reason: data.error || 'الكود مش مقبول — راجع صاحب البرنامج' };
   const payload = await verifyReceipt(data.receipt);
-  if (!payload || payload.dev !== deviceId())
+  if (!payload || payload.dev !== dev)
     return { ok: false, reason: 'الإيصال مش متحقق منه — جرّب تاني أو كلّم صاحب البرنامج' };
   await saveSettings({ activation: {
-    code: data.code, tier: data.tier, source: 'server', device: deviceId(),
+    code: data.code, tier: data.tier, source: 'server', device: dev,
     activatedAt: new Date().toISOString(), payload: { term: data.term, end: data.end }
   } });
   return { ok: true, tier: data.tier, term: data.term, termLabel: termLabel(data.term), expires: data.end,
