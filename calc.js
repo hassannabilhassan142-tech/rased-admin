@@ -1,4 +1,5 @@
 // calc.js — حسابات المتوسطات والمجاميع والتقديرات (كلها من الأرقام الفعلية)
+import { t } from './i18n.js';
 import { toNum } from './util.js';
 
 export const ATT_STATUS = {
@@ -64,11 +65,13 @@ export function computeRows(students, assessments, grades, opts = {}){
 export function gradeLabel(percent, passGrade = 50){
   if (percent === null || percent === undefined) return '—';
   const p = percent;
-  if (p >= 90) return 'ممتاز';
-  if (p >= 80) return 'جيد جدًا';
-  if (p >= 65) return 'جيد';
-  if (p >= passGrade) return 'مقبول';
-  return 'ضعيف';
+  const pass = Number(passGrade) || 50;
+  // التقدير بيحترم درجة النجاح اللي المعلم حطها: أي حد تحت النجاح = ضعيف مهما كانت نسبته
+  if (p < pass) return t('gr_fail');
+  if (p >= 90) return t('gr_excellent');
+  if (p >= 80) return t('gr_vgood');
+  if (p >= 65) return t('gr_good');
+  return t('gr_pass');
 }
 
 /** ملخص الفصل: متوسط الفصل، أعلى/أقل، عدد الناقص */

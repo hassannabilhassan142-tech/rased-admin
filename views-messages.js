@@ -1,4 +1,5 @@
 // views-messages.js — شاشة الرسائل: شات بين المستخدم وصاحب البرنامج
+import { t } from './i18n.js';
 import { escapeHtml, fmtDate } from './util.js';
 import { icon } from './icons.js';
 import { WORKER_URL, deviceCode } from './api.js';
@@ -8,7 +9,7 @@ import { track } from './telemetry.js';
 const api = async (path, opts) => {
   const res = await fetch(WORKER_URL + path, opts);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) throw new Error(data.error || 'فشل الاتصال');
+  if (!res.ok || data.ok === false) throw new Error(data.error || t('msg_failed'));
   return data;
 };
 
@@ -39,28 +40,28 @@ export async function renderMessagesView(root){
   track('screen', { screen: 'messages' });
   root.innerHTML = `
     <div class="appbar">
-      <button class="iconbtn" data-nav="#/more" aria-label="رجوع">${icon('chevron', 20)}</button>
-      <div class="title">الرسائل<div class="sub">كلّم صاحب البرنامج</div></div>
+      <button class="iconbtn" data-nav="#/more" aria-label="${t('back')}">${icon('chevron', 20)}</button>
+      <div class="title">${t('msg_title')}<div class="sub">${t('msg_sub')}</div></div>
     </div>
     <main>
-      <div class="card" id="msg-list" style="min-height:180px"><p class="small muted">بيحمّل…</p></div>
+      <div class="card" id="msg-list" style="min-height:180px"><p class="small muted">${t('msg_loading')}</p></div>
       <div class="card" style="margin-top:12px">
-        <div class="field"><label for="msg-in">اكتب رسالتك</label>
-          <textarea id="msg-in" class="input" rows="3" placeholder="مثال: عايز أفعّل البرو، أو عندي سؤال"></textarea></div>
-        <button class="btn primary block" id="msg-send">ابعت</button>
-        <p class="tiny muted" style="margin-top:8px">الرسالة بتوصل لصاحب البرنامج، والرد بيظهر هنا. لو النت قطع هتتبعت لما يرجع.</p>
+        <div class="field"><label for="msg-in">${t('msg_label')}</label>
+          <textarea id="msg-in" class="input" rows="3" placeholder="${t('msg_ph')}"></textarea></div>
+        <button class="btn primary block" id="msg-send">${t('msg_send')}</button>
+        <p class="tiny muted" style="margin-top:8px">${t('msg_note')}</p>
       </div>
     </main>`;
 
   const list = root.querySelector('#msg-list');
   const paint = msgs => {
-    if (!msgs.length){ list.innerHTML = '<p class="small muted">مفيش رسائل لسه — اكتب أول رسالة تحت.</p>'; return; }
+    if (!msgs.length){ list.innerHTML = `<p class="small muted">${t('msg_empty')}</p>`; return; }
     list.innerHTML = msgs.map(m => {
       const mine = m.from_role === 'user';
       return `<div style="margin:8px 0;display:flex;justify-content:${mine ? 'flex-start' : 'flex-end'}">
         <div style="max-width:80%;background:${mine ? 'var(--teal-100)' : 'var(--gold-soft,#F7EFDD)'};color:var(--ink);border-radius:14px;padding:8px 12px">
           <div class="small">${escapeHtml(m.body)}</div>
-          <div class="tiny muted" style="margin-top:4px">${escapeHtml(String(m.created_at).slice(11, 16))}${mine ? ' · وصلت' : ''}</div>
+          <div class="tiny muted" style="margin-top:4px">${escapeHtml(String(m.created_at).slice(11, 16))}${mine ? ' · ' + t('msg_sent') : ''}</div>
         </div></div>`;
     }).join('');
   };
@@ -71,7 +72,7 @@ export async function renderMessagesView(root){
       paint(d.messages || []);
       localStorage.setItem('rased-msg-unread', '0');
     } catch {
-      list.innerHTML = '<p class="small muted">مش قادر أوصل للسيرفر دلوقتي — الرسايل هتظهر أول ما النت يرجع.</p>';
+      list.innerHTML = `<p class="small muted">${t('msg_offline_list')}</p>`;
     }
   };
 
@@ -89,7 +90,7 @@ export async function renderMessagesView(root){
       const q = JSON.parse(localStorage.getItem('rased-msg-queue') || '[]');
       q.push({ device: deviceCode(), body, name: s.leadName || '', phone: s.leadPhone || '', at: Date.now() });
       localStorage.setItem('rased-msg-queue', JSON.stringify(q));
-      list.innerHTML = '<p class="small muted">مفيش نت — الرسالة اتحفظت وهتتبعت لوحدها أول ما الشبكة ترجع.</p>';
+      list.innerHTML = `<p class="small muted">${t('msg_offline_saved')}</p>`;
     }
   });
 

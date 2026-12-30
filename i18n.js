@@ -273,6 +273,12 @@ const PHRASES_ADMIN2 = [["محادثات", "Chats"], ["أول ما حد يبعت
 PHRASES.push(...PHRASES_ADMIN2);
 const PHRASES_ADMIN3 = [["دوّر بالاسم أو الرقم أو الجهاز", "Search by name, number or device"], ["رقمه", "Phone number"], ["رقم جهازه", "Device number"], ["من شاشة التفعيل عنده", "from the activation screen on their device"]];
 PHRASES.push(...PHRASES_ADMIN3);
+const PHRASES_ADMIN4 = [["المزيد", "More"], ["الرصد", "Grades"], ["الرئيسية", "Home"], ["الطلاب", "Students"], ["الفصول", "Classes"], ["اسأل عن أي حاجة في التطبيق", "Ask anything about the app"], ["جولة سريعة", "A quick tour"], ["بتشتغل أوفلاين بعد أول تحميل", "works offline after the first load"], ["الوضع الليلي", "Dark mode"], ["مقفول", "Locked"], ["وبيانات", "and details"], ["الإعدادات", "Settings"], ["النسخة الاحتياطية", "Backup"], ["عن رصد برو", "About Rased Pro"]];
+PHRASES.push(...PHRASES_ADMIN4);
+const PHRASES_ADMIN5 = [["النهاردة", "Today"], ["احتياطية", "backup"], ["لو الموبايل باظ،", "If the phone breaks,"], ["هي اللي ترجّع شغلك.", "it is what brings your work back."], ["دلوقتي", "now"], ["بعد.", "later."], ["ابدأ بضيف", "Start by adding"], ["مستوى", "Level"], ["باقة", "plan"], ["والباقات وتوليد الأكواد", "and bundles and code generation"], ["إدارة الإعلانات", "Ads admin"], ["محمية برمز", "PIN protected"], ["للمعلنين", "for advertisers"], ["الإصدار", "Version"], ["فصل", "class"], ["خد نسخة", "Take a backup"], ["لسه مأخدتش نسخة احتياطية", "No backup taken yet"], ["خد نسخة دلوقتي", "Back up now"]];
+PHRASES.push(...PHRASES_ADMIN5);
+const PHRASES_ADMIN6 = [["رصد برو بيشتغل على جهازك بدون إنترنت. بياناتك مش بتطلع من الموبايل إلا لو انت صدّرتها بنفسك.", "Rased Pro works on your device without internet. Your data does not leave the phone unless you export it yourself."], ["البيانات محفوظة على جهازك (IndexedDB) ومش بتطلع لأي مكان.", "Your data is stored on your device (IndexedDB) and never leaves it."]];
+PHRASES.push(...PHRASES_ADMIN6);
 const AR_RE = /[\u0600-\u06FF]/;
 let _phrases = null;
 function phraseList(){ if(!_phrases){ _phrases = PHRASES.slice().sort((a,b)=>b[0].length-a[0].length); } return _phrases; }

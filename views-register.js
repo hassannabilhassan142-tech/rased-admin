@@ -6,6 +6,7 @@ import { exportClassExcel } from './export.js';
 import { computeRows } from './calc.js';
 import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
 import { featureAllowed } from './activation.js';
+import { t } from './i18n.js';
 
 export async function renderRegisterView(root, classId){
   const data = await loadClass(classId, { force: true });
@@ -28,24 +29,24 @@ export async function renderRegisterView(root, classId){
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
-      <div class="title">${escapeHtml(cls.name)}<div class="sub">السجل والطباعة</div></div>
+      <div class="title">${escapeHtml(cls.name)}<div class="sub">${t('reg_screen_sub')}</div></div>
     </div>
     <main>
       <div class="card">
         <div class="row between" style="margin-bottom:10px">
-          <div><div class="tiny muted">الطلاب</div><div style="font-family:var(--font-head);font-size:20px">${students.length}</div></div>
-          <div><div class="tiny muted">أعمدة الدرجات</div><div style="font-family:var(--font-head);font-size:20px">${assessments.length}</div></div>
-          <div><div class="tiny muted">أيام مسجلة</div><div style="font-family:var(--font-head);font-size:20px">${new Set(attendance.map(a => a.date)).size}</div></div>
+          <div><div class="tiny muted">${t('reg_stat_students')}</div><div style="font-family:var(--font-head);font-size:20px">${students.length}</div></div>
+          <div><div class="tiny muted">${t('reg_stat_cols')}</div><div style="font-family:var(--font-head);font-size:20px">${assessments.length}</div></div>
+          <div><div class="tiny muted">${t('reg_stat_days')}</div><div style="font-family:var(--font-head);font-size:20px">${new Set(attendance.map(a => a.date)).size}</div></div>
         </div>
         <div class="btnrow">
-          <button class="btn primary" id="btn-print">طباعة / PDF</button>
-          ${canExcel ? '<button class="btn gold" id="btn-excel">تصدير إكسل</button>' : '<a class="btn ghost" href="#/pay">الإكسل — ضمن برو</a>'}
-          <button class="btn" id="btn-check">فحص البيانات</button>
+          <button class="btn primary" id="btn-print">${t('reg_print')}</button>
+          ${canExcel ? `<button class="btn gold" id="btn-excel">${t('reg_excel')}</button>` : `<a class="btn ghost" href="#/pay">${t('reg_excel_locked')}</a>`}
+          <button class="btn" id="btn-check">${t('reg_check')}</button>
         </div>
       </div>
       <div id="blocker"></div>
       <div id="reg-ad"></div>
-      <h3 class="section-title">معاينة السجل</h3>
+      <h3 class="section-title">${t('reg_preview')}</h3>
       <div class="sheet-preview" id="preview"></div>
     </main>`;
 
@@ -60,7 +61,7 @@ export async function renderRegisterView(root, classId){
 
   function paint(){
     if (missing.length) {
-      preview.innerHTML = '<p class="small muted" style="padding:16px;text-align:center">كمّل بيانات المدرسة والمادة واسم المعلم عشان السجل يطلع كامل.</p>';
+      preview.innerHTML = `<p class="small muted" style="padding:16px;text-align:center">${t('reg_incomplete')}</p>`;
       return;
     }
     preview.innerHTML = buildRegisterHtml({ cls, students, assessments, grades, attendance, settings: state.settings });
@@ -110,7 +111,7 @@ export async function renderRegisterView(root, classId){
     const entered = rows.reduce((s, r) => s + r.count, 0);
     const total = students.length * assessments.length;
     modal({
-      title: 'فحص البيانات',
+      title: t('reg_check'),
       body: `<ul class="small" style="padding-inline-start:20px;line-height:2">
         <li>بيانات المدرسة: ${missing.length ? '<b style="color:var(--err)">ناقصة</b>' : '<b style="color:var(--ok)">كاملة</b>'}</li>
         <li>خانات مرفوضة: ${invalidCells.length ? `<b style="color:var(--err)">${invalidCells.length}</b>` : '<b style="color:var(--ok)">مفيش</b>'}</li>

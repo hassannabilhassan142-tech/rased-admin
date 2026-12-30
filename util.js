@@ -6,7 +6,9 @@ export function normalizeNumberInput(raw){
   let s = String(raw ?? '');
   s = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
        .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
-  s = s.replace(/[^\d.]/g, '');           // حروف، سالب، مسافات، فواصل → تتشال
+  const hadMinus = /^-/.test(s.trim()) || /[-−]/.test(s);
+  s = s.replace(/[^\d.]/g, '');           // حروف، مسافات، فواصل → تتشال
+  if (hadMinus && s) s = '-' + s;          // السالب يفضل سالب عشان يترفض بوضوح
   const parts = s.split('.');
   if (parts.length > 2) s = parts[0] + '.' + parts.slice(1).join('');
   return s;
@@ -47,6 +49,11 @@ export function fileStamp(d = new Date()){
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
 }
 
+import { getLang } from './i18n.js';
+
+const EN_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const EN_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
@@ -55,7 +62,8 @@ export function fmtDate(iso){
   const [y, m, d] = iso.split('-').map(Number);
   if (!y || !m || !d) return iso;
   const dt = new Date(y, m - 1, d);
-  return `${d} ${AR_MONTHS[m - 1]} ${y}`;
+  const months = getLang() === 'en' ? EN_MONTHS : AR_MONTHS;
+  return `${d} ${months[m - 1]} ${y}`;
 }
 
 export function fmtDateShort(iso){
@@ -67,7 +75,8 @@ export function fmtDateShort(iso){
 export function fmtDay(iso){
   if (!iso) return '';
   const [y, m, d] = iso.split('-').map(Number);
-  return AR_DAYS[new Date(y, m - 1, d).getDay()];
+  const days = getLang() === 'en' ? EN_DAYS : AR_DAYS;
+  return days[new Date(y, m - 1, d).getDay()];
 }
 
 export function daysBetween(aISO, bISO){

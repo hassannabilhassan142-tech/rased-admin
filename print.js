@@ -1,6 +1,7 @@
 // print.js — معاينة وطباعة سجل A4 (بدون نقط فاضية، وبدون تقطيع أسماء)
 import { computeRows, sortStudents, sortAssessments, absenceCounts } from './calc.js';
 import { escapeHtml, fmt, fmtDate, todayISO } from './util.js';
+import { t } from './i18n.js';
 
 export const REQUIRED_FIELDS = [
   ['directorate', 'المديرية'],
@@ -36,28 +37,28 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
     <div class="reg-head">
       <div class="l1">${escapeHtml(settings.directorate || '—')}</div>
       <div class="l2">${escapeHtml(settings.administration || '—')} &nbsp;—&nbsp; ${escapeHtml(settings.school || '—')}</div>
-      <div class="title">سجل درجات ومتابعة الغياب</div>
-      <div class="l2">${escapeHtml(settings.term || '')} — العام الدراسي ${escapeHtml(settings.year || '')}</div>
+      <div class="title">${t('reg_title')}</div>
+      <div class="l2">${escapeHtml(settings.term || '')} — ${t('reg_year')} ${escapeHtml(settings.year || '')}</div>
     </div>
     <div class="reg-meta">
-      <div><b>الصف/الفصل:</b> ${escapeHtml(cls?.name || '—')}</div>
-      <div><b>المرحلة:</b> ${escapeHtml(settings.stage || '—')}</div>
-      <div><b>المادة:</b> ${escapeHtml(settings.subject || '—')}</div>
-      <div><b>اسم المعلم:</b> ${escapeHtml(settings.teacher || '—')}</div>
-      <div><b>عدد الطلاب:</b> ${rows.length}</div>
-      <div><b>عدد أعمدة الدرجات:</b> ${ass.length}</div>
+      <div><b>${t('reg_class')}:</b> ${escapeHtml(cls?.name || '—')}</div>
+      <div><b>${t('reg_stage')}:</b> ${escapeHtml(settings.stage || '—')}</div>
+      <div><b>${t('reg_subject')}:</b> ${escapeHtml(settings.subject || '—')}</div>
+      <div><b>${t('reg_teacher')}:</b> ${escapeHtml(settings.teacher || '—')}</div>
+      <div><b>${t('reg_students')}:</b> ${rows.length}</div>
+      <div><b>${t('reg_cols')}:</b> ${ass.length}</div>
     </div>`;
 
   const tableHead = `
     <thead><tr>
-      <th style="width:34px">م</th>
-      <th class="nm">اسم الطالب</th>
-      ${ass.map(a => `<th style="width:${ass.length > 14 ? 30 : 40}px">${escapeHtml(a.title)}<br><span style="font-weight:400">من ${a.max}</span></th>`).join('')}
-      <th style="width:46px">المجموع</th>
-      <th style="width:44px">المتوسط</th>
-      <th style="width:44px">النسبة</th>
-      <th style="width:72px">التقدير</th>
-      <th style="width:44px">الغياب</th>
+      <th style="width:34px">${t('reg_no')}</th>
+      <th class="nm">${t('reg_name')}</th>
+      ${ass.map(a => `<th style="width:${ass.length > 14 ? 30 : 40}px">${escapeHtml(a.title)}<br><span style="font-weight:400">${t('reg_of')} ${a.max}</span></th>`).join('')}
+      <th style="width:46px">${t('reg_total')}</th>
+      <th style="width:44px">${t('reg_avg')}</th>
+      <th style="width:44px">${t('reg_pct')}</th>
+      <th style="width:72px">${t('reg_grade')}</th>
+      <th style="width:44px">${t('reg_absence')}</th>
     </tr></thead>`;
 
   const bodyPages = pages.map((pageRows, pi) => {
@@ -82,13 +83,13 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
         </tbody>
       </table>
       <div class="reg-foot">
-        <div class="reg-sign">توقيع المعلم</div>
-        <div class="reg-sign">مدير المدرسة</div>
-        <div class="reg-sign">تاريخ الطباعة: ${fmtDate(todayISO())}</div>
+        <div class="reg-sign">${t('reg_sign_teacher')}</div>
+        <div class="reg-sign">${t('reg_sign_manager')}</div>
+        <div class="reg-sign">${t('reg_printed')}: ${fmtDate(todayISO())}</div>
       </div>
       <div style="font-size:11px;margin-top:6px;text-align:center">
-        صفحة ${pi + 1} من ${pages.length}
-        ${pi === pages.length - 1 ? ` — متوسط الفصل ${avg === null ? '—' : fmt(Math.round(avg * 10) / 10) + '%'} — إجمالي أيام الغياب ${totalAbs}` : ''}
+        ${t('reg_page')} ${pi + 1} ${t('reg_of')} ${pages.length}
+        ${pi === pages.length - 1 ? ` — ${t('reg_class_avg')} ${avg === null ? '—' : fmt(Math.round(avg * 10) / 10) + '%'} — ${t('reg_total_abs')} ${totalAbs}` : ''}
       </div>
     </div>`;
   }).join('');
@@ -99,7 +100,7 @@ export function buildRegisterHtml({ cls, students, assessments, grades, attendan
 export function printRegister(html){
   import('./telemetry.js').then(m => m.track('print_register')).catch(() => {});
   const root = document.getElementById('print-root');
-  root.innerHTML = html;
+  root.innerHTML = html;   // الورق بيطلع طبق الأصل — مفيش أي علامة مائية
   const done = () => { window.removeEventListener('afterprint', done); root.innerHTML = ''; };
   window.addEventListener('afterprint', done);
   setTimeout(() => window.print(), 120);

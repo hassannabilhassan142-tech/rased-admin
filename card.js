@@ -1,4 +1,5 @@
 // card.js — كارت الطالب (صورة تتشارك على واتساب) + رابط ولي الأمر
+import { t } from './i18n.js';
 import { fmt, fmtDate, todayISO } from './util.js';
 import { gradeLabel } from './calc.js';
 
@@ -29,7 +30,7 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
   g.fillText('رصد برو', W - pad, 110);
   g.font = '400 26px "Noto Sans Arabic", sans-serif';
   g.fillStyle = 'rgba(255,255,255,.85)';
-  g.fillText(settings.school || 'سجل الدرجات', W - pad, 148);
+  g.fillText(settings.school || t('card_register'), W - pad, 148);
 
   // اسم الطالب
   g.textAlign = 'right';
@@ -44,9 +45,9 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
   const boxY = 380;
   const boxW = (W - pad * 2 - 40 - 40) / 3;
   const stats = [
-    { label: 'المجموع', value: fmt(rows.sum) },
-    { label: 'المتوسط', value: rows.average === null ? '—' : fmt(Math.round(rows.average * 10) / 10) },
-    { label: 'النسبة', value: rows.percent === null ? '—' : fmt(Math.round(rows.percent * 10) / 10) + '%' }
+    { label: t('card_sum'), value: fmt(rows.sum) },
+    { label: t('card_avg'), value: rows.average === null ? '—' : fmt(Math.round(rows.average * 10) / 10) },
+    { label: t('card_pct'), value: rows.percent === null ? '—' : fmt(Math.round(rows.percent * 10) / 10) + '%' }
   ];
   stats.forEach((s, i) => {
     const x = W - pad - 20 - (i + 1) * boxW - i * 20;
@@ -67,7 +68,7 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
   g.textAlign = 'right';
   g.fillStyle = '#10242B';
   g.font = '700 30px "Noto Kufi Arabic", sans-serif';
-  g.fillText('الدرجات', W - pad - 20, y);
+  g.fillText(t('card_grades'), W - pad - 20, y);
   y += 24;
   g.strokeStyle = '#DEE7EA';
   g.lineWidth = 2;
@@ -81,11 +82,11 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
     g.textAlign = 'right';
     g.fillStyle = '#4C6672';
     g.font = '400 28px "Noto Sans Arabic", sans-serif';
-    g.fillText(`${a.title} (من ${a.max})`, W - pad - 20, y);
+    g.fillText(`${a.title} (${t('card_out_of')} ${a.max})`, W - pad - 20, y);
     g.textAlign = 'left';
     g.fillStyle = cell.value === null ? '#7B8A91' : '#0E5566';
     g.font = '700 32px "Noto Kufi Arabic", sans-serif';
-    g.fillText(cell.value === null ? 'لم يُرصد' : fmt(cell.value), pad + 40, y);
+    g.fillText(cell.value === null ? t('card_not_entered') : fmt(cell.value), pad + 40, y);
   }
 
   // التقدير والغياب
@@ -93,17 +94,17 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
   g.textAlign = 'right';
   g.fillStyle = '#10242B';
   g.font = '700 30px "Noto Kufi Arabic", sans-serif';
-  g.fillText(`التقدير: ${gradeLabel(rows.percent, Number(settings.passGrade) || 50)}`, W - pad - 20, y);
+  g.fillText(`${t('card_grade')}: ${gradeLabel(rows.percent, Number(settings.passGrade) || 50)}`, W - pad - 20, y);
   g.font = '400 28px "Noto Sans Arabic", sans-serif';
   g.fillStyle = '#4C6672';
-  g.fillText(`أيام الغياب: ${absences}`, W - pad - 20, y + 46);
-  g.fillText(`المعلم: ${settings.teacher || '—'}`, W - pad - 20, y + 92);
+  g.fillText(`${t('card_abs_days')}: ${absences}`, W - pad - 20, y + 46);
+  g.fillText(`${t('card_teacher')}: ${settings.teacher || '—'}`, W - pad - 20, y + 92);
 
   // تذييل
   g.textAlign = 'center';
   g.fillStyle = 'rgba(255,255,255,.8)';
   g.font = '400 24px "Noto Sans Arabic", sans-serif';
-  g.fillText(`اتولدت من تطبيق رصد برو · ${fmtDate(todayISO())}`, W / 2, H - 60);
+  g.fillText(`${t('card_made_with')} · ${fmtDate(todayISO())}`, W / 2, H - 60);
 
   return await new Promise(res => c.toBlob(res, 'image/png'));
 }
@@ -134,10 +135,10 @@ function wrapText(g, text, x, y, maxWidth, lineHeight){
 }
 
 export async function shareCard(blob, studentName){
-  const file = new File([blob], `كارت-${studentName}.png`, { type: 'image/png' });
+  const file = new File([blob], `${t('card_file')}-${studentName}.png`, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: `كارت ${studentName}` });
+      await navigator.share({ files: [file], title: `${t('card_share_title')} ${studentName}` });
       return 'shared';
     } catch (e) {
       if (e.name === 'AbortError') return 'cancelled';

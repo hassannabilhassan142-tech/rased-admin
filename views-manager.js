@@ -1,4 +1,5 @@
 // views-manager.js — تقارير المدير (باقة المدرسة S): نظرة عامة على المدرسة + كل فصل + كل معلم + الغياب المجمع + طباعة
+import { t, getLang } from './i18n.js';
 import { db } from './db.js';
 import { state, reloadClasses } from './store.js';
 import { computeRows, absenceCounts, gradeLabel } from './calc.js';
@@ -62,7 +63,7 @@ export async function renderManagerView(root){
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/more" aria-label="رجوع">${icon('chevron', 20)}</button>
-      <div class="title">تقارير المدير<div class="sub">${escapeHtml(state.settings.school || 'المدرسة')} · ${escapeHtml(fmtDate(todayISO()))}</div></div>
+      <div class="title">${t('more_manager')}<div class="sub" dir="${getLang() === 'en' ? 'ltr' : 'rtl'}">${getLang() === 'en' ? `${escapeHtml(fmtDate(todayISO()))} · ${escapeHtml(state.settings.school || t('set_school'))}` : `${escapeHtml(state.settings.school || t('set_school'))} · ${escapeHtml(fmtDate(todayISO()))}`}</div></div>
     </div>
     <main>
       <div class="card">

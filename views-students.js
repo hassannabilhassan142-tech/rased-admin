@@ -2,32 +2,36 @@
 import { db } from './db.js';
 import { state, loadClass, invalidate } from './store.js';
 import { escapeHtml, toast, modal, confirmDialog, promptDialog, pickFile, readTextFile, sortArabic, flashSaved } from './util.js';
+
+const digits = v => String(v || '').replace(/\D/g, '');
 import { speechSupported, listenOnce, parseSpokenEntry } from './voice.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 function parseNames(text){
   return String(text || '')
     .split(/\r?\n/)
+    .flatMap(l => l.split(/[،,;؛]+/))                        // الفاصلة العربية والإنجليزية والفاصلة المنقوطة
     .map(l => l.replace(/^\s*\d+\s*[).\-–]\s*/, '').trim())   // يشيل ترقيم في أول السطر
     .filter(Boolean);
 }
 
 export async function renderStudentsView(root, classId){
   const data = await loadClass(classId, { force: true });
-  if (!data) { root.innerHTML = '<div class="empty">الفصل مش موجود</div>'; return; }
+  if (!data) { root.innerHTML = `<div class="empty">${t('class_missing')}</div>`; return; }
   const { cls, students } = data;
 
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
-      <div class="title">${escapeHtml(cls.name)}<div class="sub">${students.length} طالب</div></div>
+      <div class="title">${escapeHtml(cls.name)}<div class="sub">${students.length} ${t('students_count')}</div></div>
     </div>
     <main>
       <div class="btnrow" style="margin-bottom:14px">
-        <button class="btn primary" id="add-one">＋ طالب جديد</button>
-        <button class="btn" id="stu-mic" aria-label="إضافة طالب بالصوت">${icon('mic', 18)} بالصوت</button>
-        <button class="btn" id="paste-list">لصق قايمة أسماء</button>
-        <button class="btn" id="import-file">استيراد ملف</button>
+        <button class="btn primary" id="add-one">${t('students_new')}</button>
+        <button class="btn" id="stu-mic" aria-label="${t('students_voice')}">${icon('mic', 18)} ${t('students_voice')}</button>
+        <button class="btn" id="paste-list">${t('students_paste')}</button>
+        <button class="btn" id="import-file">${t('students_import')}</button>
       </div>
       <div id="stu-list" class="list"></div>
     </main>`;
@@ -35,16 +39,16 @@ export async function renderStudentsView(root, classId){
   const list = root.querySelector('#stu-list');
   const draw = () => {
     if (!students.length) {
-      list.innerHTML = `<div class="empty"><div class="big">${icon('users',34)}</div><p>مفيش طلاب لسه. أسهل طريقة: «لصق قايمة أسماء» وحط كل اسم في سطر.</p></div>`;
+      list.innerHTML = `<div class="empty"><div class="big">${icon('users',34)}</div><p>${t('students_empty')}</p></div>`;
       return;
     }
     list.innerHTML = students.map((s, i) => `
       <div class="item" data-id="${s.id}">
         <div class="avatar">${i + 1}</div>
         <div class="meta"><div class="t">${escapeHtml(s.name)}</div>
-          <div class="s">${s.seat ? 'رقم الجلوس ' + escapeHtml(String(s.seat)) : 'بدون رقم جلوس'}</div></div>
-        <button class="btn sm ghost" data-act="edit">تعديل</button>
-        <button class="btn sm danger" data-act="del">حذف</button>
+          <div class="s">${s.seat ? t('seat_label') + ' ' + escapeHtml(String(s.seat)) : t('seat_none')}</div></div>
+        <button class="btn sm ghost" data-act="edit">${t('edit')}</button>
+        <button class="btn sm danger" data-act="del">${t('delete')}</button>
       </div>`).join('');
   };
   draw();
@@ -93,10 +97,16 @@ export async function renderStudentsView(root, classId){
       onMount(back){ const ta = back.querySelector('#paste-ta'); ta.addEventListener('input', () => { text = ta.value; }); setTimeout(() => ta.focus(), 80); }
     });
     if (res !== 'ok') return;
-    const names = parseNames(text);
+    let names = parseNames(text);
     if (!names.length) { toast('مفيش أسماء في النص', 'err'); return; }
+    // منع التكرار: أي اسم موجود بالفعل في الفصل مايتضافش تاني
+    const existing = new Set(students.map(st => String(st.name || '').trim()));
+    const before = names.length;
+    names = names.filter(n => !existing.has(n));
+    const dupes = before - names.length;
+    if (!names.length){ toast('كل الأسماء دي موجودة في الفصل بالفعل', 'err', 3200); return; }
     await addStudents(classId, names, students.length);
-    toast(`اتضاف ${names.length} طالب`, 'ok');
+    toast(dupes ? `اتضاف ${names.length} طالب — و${dupes} اسم مكرر اتخطى` : `اتضاف ${names.length} طالب`, 'ok', 3200);
     await refresh(root, classId);
   });
 
@@ -106,15 +116,18 @@ export async function renderStudentsView(root, classId){
     const text = await readTextFile(file);
     // CSV: أول عمود هو الاسم، والتاني (لو موجود) رقم الجلوس
     const lines = text.split(/\r?\n/).filter(l => l.trim());
-    const names = [];
+    const names = [], seats = [];
     for (const line of lines) {
       const parts = line.split(/[,\t;]/).map(p => p.trim().replace(/^"|"$/g, ''));
       const nm = parts.find(p => p && !/^\d+$/.test(p));
-      if (nm && !/^(الاسم|name|اسم الطالب)$/i.test(nm)) names.push(nm);
+      if (!nm || /^(الاسم|name|اسم الطالب)$/i.test(nm)) continue;
+      const seat = parts.find(p => /^\d+$/.test(p));
+      names.push(nm);
+      seats.push(seat ? Number(seat) : null);
     }
     if (!names.length) { toast('ملفيش أسماء واضحة في الملف', 'err'); return; }
-    await addStudents(classId, names, students.length);
-    toast(`اتضاف ${names.length} طالب من الملف`, 'ok');
+    await addStudents(classId, names, students.length, seats);
+    toast(`اتضاف ${names.length} طالب من الملف${seats.some(x => x) ? ' مع أرقام الجلوس' : ''}`, 'ok');
     await refresh(root, classId);
   });
 
@@ -126,9 +139,21 @@ export async function renderStudentsView(root, classId){
     const st = students.find(s => s.id === id);
     if (!st) return;
     if (btn.dataset.act === 'edit') {
-      const name = await promptDialog({ title: 'تعديل الاسم', label: 'اسم الطالب', value: st.name });
-      if (name === null || !name.trim()) return;
-      await db.put('students', { ...st, name: name.trim() });
+      let nm = st.name || '', seat = st.seat ?? '';
+      const res = await modal({
+        title: 'تعديل الطالب',
+        body: `<div class="field"><label for="e-name">اسم الطالب</label><input id="e-name" class="input" value="${escapeHtml(nm)}"></div>
+               <div class="field"><label for="e-seat">رقم الجلوس (اختياري)</label><input id="e-seat" class="input" inputmode="numeric" value="${escapeHtml(String(seat))}"></div>`,
+        actions: [{ label: 'إلغاء', value: null }, { label: 'احفظ', value: 'ok', primary: true }],
+        onMount(back){
+          const a = back.querySelector('#e-name'), b2 = back.querySelector('#e-seat');
+          a?.addEventListener('input', () => { nm = a.value; });
+          b2?.addEventListener('input', () => { seat = b2.value; });
+        }
+      });
+      if (res !== 'ok') return;
+      if (!String(nm).trim()) { toast('الاسم فاضي', 'err'); return; }
+      await db.put('students', { ...st, name: String(nm).trim(), seat: String(seat).trim() === '' ? null : Number(digits(seat)) });
       flashSaved();
       await refresh(root, classId);
     }
@@ -147,10 +172,11 @@ export async function renderStudentsView(root, classId){
   });
 }
 
-async function addStudents(classId, names, startOrder){
+async function addStudents(classId, names, startOrder, seats){
   const rows = names.map((name, i) => ({
     id: 'st-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
-    classId, name, order: startOrder + i, createdAt: Date.now()
+    classId, name, order: startOrder + i, createdAt: Date.now(),
+    seat: seats && seats[i] != null ? Number(seats[i]) : null
   }));
   await db.bulkPut('students', rows);
   invalidate(classId);

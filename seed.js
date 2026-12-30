@@ -1,4 +1,5 @@
 // seed.js — ثوابت وبيانات تجريبية (للعرض فقط، بتتحمّل لو المستخدم طلب)
+import { t } from './i18n.js';
 export const STAGES = ['ابتدائي', 'إعدادي'];
 
 export const DEMO_NAMES = [
@@ -20,10 +21,10 @@ export async function seedDemoData(db, settings){
   await db.bulkPut('students', students);
 
   const weeks = [
-    { title: 'الأسبوع الأول', max: 10, date: '2026-09-24' },
-    { title: 'الأسبوع الثاني', max: 10, date: '2026-10-01' },
-    { title: 'الأسبوع الثالث', max: 10, date: '2026-10-08' },
-    { title: 'اختبار الشهر', max: 20, date: '2026-10-15' }
+    { title: t('demo_w1'), max: 10, date: '2026-09-24' },
+    { title: t('demo_w2'), max: 10, date: '2026-10-01' },
+    { title: t('demo_w3'), max: 10, date: '2026-10-08' },
+    { title: t('demo_month'), max: 20, date: '2026-10-15' }
   ];
   const assessments = weeks.map((w, i) => ({
     id: `as-demo-${i}`, classId, title: w.title, max: w.max, date: w.date, kind: i === 3 ? 'شهري' : 'أسبوعي', createdAt: now + i
@@ -64,9 +65,9 @@ export async function seedSchoolDemo(db, settings){
     const studs = names.slice(ci * 5, ci * 5 + 12).map((name, i) => ({ id: `st-school-${ci}-${i}`, classId, name, order: i, seat: 200 + i, createdAt: now }));
     await db.bulkPut('students', studs);
     const weeks = [
-      { title: 'الأسبوع الأول', max: 10, date: '2026-09-24' },
-      { title: 'الأسبوع الثاني', max: 10, date: '2026-10-01' },
-      { title: 'اختبار الشهر', max: 20, date: '2026-10-15' }
+      { title: t('demo_w1'), max: 10, date: '2026-09-24' },
+      { title: t('demo_w2'), max: 10, date: '2026-10-01' },
+      { title: t('demo_month'), max: 20, date: '2026-10-15' }
     ];
     const as = weeks.map((w, i) => ({ id: `as-school-${ci}-${i}`, classId, title: w.title, max: w.max, date: w.date, kind: i === 2 ? 'شهري' : 'أسبوعي', createdAt: now + i }));
     await db.bulkPut('assessments', as);

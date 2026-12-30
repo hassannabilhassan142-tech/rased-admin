@@ -4,6 +4,7 @@ import { loadClass, invalidate } from './store.js';
 import { escapeHtml, toast, todayISO, fmtDate, fmtDay, confirmDialog, flashSaved } from './util.js';
 import { ATT_STATUS } from './calc.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 
 export async function renderAttendanceView(root, classId){
   const data = await loadClass(classId, { force: true });
@@ -11,25 +12,25 @@ export async function renderAttendanceView(root, classId){
   const { cls, students } = data;
 
   const dates = [...new Set(data.attendance.map(a => a.date))].sort().reverse();
-  let date = dates[0] || todayISO();
+  let date = todayISO();   // الغياب بيفتح على النهاردة دايمًا — مش على آخر يوم مسجّل
 
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
-      <div class="title">${escapeHtml(cls.name)}<div class="sub">الغياب والحضور</div></div>
+      <div class="title">${escapeHtml(cls.name)}<div class="sub">${t('att_sub')}</div></div>
     </div>
     <main>
       <div class="card">
         <div class="row between" style="margin-bottom:12px">
           <div>
-            <div class="tiny muted">تاريخ اليوم الدراسي</div>
+            <div class="tiny muted">${t('att_school_day')}</div>
             <div style="font-family:var(--font-head);font-size:18px" id="date-label">—</div>
           </div>
           <input type="date" id="att-date" class="input" style="width:auto;min-width:160px" value="${date}">
         </div>
         <div class="btnrow">
-          <button class="btn primary" id="all-present">✓ كل الفصل حاضر</button>
-          <button class="btn" id="save-note">ملخص اليوم</button>
+          <button class="btn primary" id="all-present">${t('att_all_present')}</button>
+          <button class="btn" id="save-note">${t('att_summary')}</button>
         </div>
       </div>
       <div id="att-summary" class="card" style="margin-top:12px"></div>
@@ -70,17 +71,17 @@ export async function renderAttendanceView(root, classId){
         <div class="name">${escapeHtml(s.name)}</div>
         <div class="seg">
           ${Object.entries(ATT_STATUS).map(([k, v]) => `
-            <button data-v="${k}" aria-pressed="${st === k}" title="${v.label}" aria-label="${v.label} — ${escapeHtml(s.name)}">${v.short}</button>`).join('')}
+            <button data-v="${k}" aria-pressed="${st === k}" title="${t('att_' + k)}" aria-label="${t('att_' + k)} — ${escapeHtml(s.name)}">${t('att_short_' + k)}</button>`).join('')}
         </div>
       </div>`;
     }).join('');
     const c = counts();
     sumEl.innerHTML = `
       <div class="row between">
-        <div><div class="tiny muted">حاضر</div><div style="font-family:var(--font-head);font-size:20px;color:var(--ok)">${c.present}</div></div>
-        <div><div class="tiny muted">غايب</div><div style="font-family:var(--font-head);font-size:20px;color:var(--err)">${c.absent}</div></div>
-        <div><div class="tiny muted">متأخر</div><div style="font-family:var(--font-head);font-size:20px;color:var(--warn)">${c.late}</div></div>
-        <div><div class="tiny muted">لسه مش مسجل</div><div style="font-family:var(--font-head);font-size:20px">${c.none}</div></div>
+        <div><div class="tiny muted">${t('att_present')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--ok)">${c.present}</div></div>
+        <div><div class="tiny muted">${t('att_absent')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--err)">${c.absent}</div></div>
+        <div><div class="tiny muted">${t('att_late')}</div><div style="font-family:var(--font-head);font-size:20px;color:var(--warn)">${c.late}</div></div>
+        <div><div class="tiny muted">${t('att_none')}</div><div style="font-family:var(--font-head);font-size:20px">${c.none}</div></div>
       </div>`;
   }
 

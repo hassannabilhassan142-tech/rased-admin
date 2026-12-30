@@ -310,3 +310,8 @@ main{animation:viewIn .18s ease both}
 .ptr.busy .ptr-ico{animation:ptrSpin .9s linear infinite}
 @keyframes ptrSpin{to{transform:rotate(180deg)}}
 .empty .big svg{opacity:.55}
+
+
+/* وضع الإنجليزي: أسطر فيها بيانات عربية جنب أرقام إنجليزية تتقرأ في اتجاهها الصح */
+html[dir="ltr"] .item .s,html[dir="ltr"] .item .t,html[dir="ltr"] .meta .s{unicode-bidi:plaintext}
+html[dir="ltr"] .appbar .sub{unicode-bidi:isolate;direction:ltr}

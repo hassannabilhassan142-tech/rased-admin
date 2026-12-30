@@ -25,9 +25,12 @@ export async function renderAnalyticsView(root, classId){
   const abs = absenceCounts(attendance, cls?.legacyAbs);
   const withData = rows.filter(r => r.percent !== null);
 
-  const counts = BUCKETS.map(b => ({ ...b, n: 0 }));
+  // الحدود بتتحرك مع درجة النجاح اللي المعلم حطها (مش ٥٠ ثابتة)
+  const buckets = BUCKETS.map(b => ({ ...b, min: b.label === 'مقبول' ? pass : b.min }));
+  const counts = buckets.map(b => ({ ...b, n: 0 }));
   withData.forEach(r => {
-    const b = counts.find(c => r.percent >= c.min) || counts[counts.length - 1];
+    const label = gradeLabel(r.percent, pass);
+    const b = counts.find(c => c.label === label) || counts[counts.length - 1];
     b.n++;
   });
   const maxN = Math.max(1, ...counts.map(c => c.n));
@@ -52,7 +55,7 @@ export async function renderAnalyticsView(root, classId){
       <div class="card">
         <div class="row between">
           <div><div class="tiny muted">متوسط الفصل</div><div style="font-family:var(--font-head);font-size:26px;color:var(--teal-700)">${classAvg === null ? '—' : fmt(Math.round(classAvg * 10) / 10) + '%'}</div></div>
-          <div><div class="tiny muted">طلاب فيهم درجات</div><div style="font-family:var(--font-head);font-size:22px">${withData.length} / ${rows.length}</div></div>
+          <div><div class="tiny muted">طلاب فيهم درجات</div><div style="font-family:var(--font-head);font-size:22px">${withData.length} من ${rows.length}</div></div>
           <div><div class="tiny muted">إجمالي الغياب</div><div style="font-family:var(--font-head);font-size:22px">${[...abs.values()].reduce((s, v) => s + v, 0)}</div></div>
         </div>
       </div>

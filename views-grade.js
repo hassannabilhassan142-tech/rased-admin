@@ -5,6 +5,7 @@ import { normalizeNumberInput, fmt, escapeHtml, toast, modal, todayISO, fmtDate,
 import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matchStudents } from './voice.js';
 import { validateGrade, gradeLabel, sortStudents } from './calc.js';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 import { track } from './telemetry.js';
 
 let ROW_H = 52;   // بنقيسه من أول صف بعد الرسم وبنصحّحه لوحده
@@ -18,16 +19,16 @@ export async function renderGradeView(root, classId){
   root.innerHTML = `
     <div class="appbar">
       <button class="iconbtn" data-nav="#/class/${cls.id}" aria-label="رجوع">›</button>
-      <div class="title">${escapeHtml(cls.name)}<div class="sub">رصد الدرجات</div></div>
+      <div class="title">${escapeHtml(cls.name)}<div class="sub">${t('grade_sub')}</div></div>
       <button class="iconbtn" id="add-col" aria-label="أسبوع جديد">＋</button>
     </div>
     <main>
       <div class="gradebar">
         <span class="pill" id="prog-pill">—</span>
-        <span class="save-dot" id="save-dot">اتحفظ ✓</span>
+        <span class="save-dot" id="save-dot">${t('saved')}</span>
         <span class="pill" id="err-pill" hidden style="background:var(--err-soft);color:var(--err)">0 خطأ</span>
-        <button class="btn sm ghost" id="mic" aria-label="إدخال بالصوت" style="display:inline-flex;align-items:center;gap:6px">${icon('mic', 18)} بالصوت</button>
-        <button class="btn sm ghost" id="paste-grades">لصق من إكسل</button>
+        <button class="btn sm ghost" id="mic" aria-label="إدخال بالصوت" style="display:inline-flex;align-items:center;gap:6px">${icon('mic', 18)} ${t('grade_voice')}</button>
+        <button class="btn sm ghost" id="paste-grades">${t('grade_paste_excel')}</button>
       </div>
       <div id="grid-holder"></div>
       <div class="card" id="class-stats" style="margin-top:14px"></div>
@@ -72,9 +73,9 @@ export async function renderGradeView(root, classId){
       <table class="grid" id="grid">
         <thead>
           <tr>
-            <th class="name-col">اسم الطالب</th>
+            <th class="name-col">${t('col_student')}</th>
             ${assessments.map((a, i) => `<th data-col="${i}" title="${escapeHtml(a.title)} — الحد ${a.max}" style="cursor:pointer">${escapeHtml(a.title)}<br><span style="font-weight:400">من ${a.max}</span></th>`).join('')}
-            <th>المجموع</th><th>المتوسط</th><th>التقدير</th>
+            <th>${t('col_total')}</th><th>${t('col_avg')}</th><th>${t('col_grade')}</th>
           </tr>
         </thead>
         <tbody id="gbody"></tbody>
@@ -120,16 +121,16 @@ export async function renderGradeView(root, classId){
     let entered = 0, errors = 0;
     rowState.forEach(rs => { entered += rs.vals.filter(v => v !== null).length; errors += rs.invalid.size; });
     const total = students.length * nCols;
-    progPill.textContent = `${entered} من ${total} — ${total ? Math.round(entered / total * 100) : 0}%`;
+    progPill.textContent = `${entered} ${t('progress_of')} ${total} — ${total ? Math.round(entered / total * 100) : 0}%`;
     errPill.hidden = errors === 0;
     errPill.textContent = `${errors} خطأ`;
     const withData = rowState.filter(rs => rowTotals(rs).count > 0);
     const avgPct = withData.length ? withData.reduce((s, rs) => s + rowTotals(rs).percent, 0) / withData.length : null;
     statsEl.innerHTML = `
       <div class="row between">
-        <div><div class="tiny muted">متوسط الفصل</div><div style="font-family:var(--font-head);font-size:22px;color:var(--teal-700)">${avgPct === null ? '—' : fmt(Math.round(avgPct * 10) / 10) + '%'}</div></div>
-        <div><div class="tiny muted">طلاب فيهم درجات</div><div style="font-family:var(--font-head);font-size:22px">${withData.length} / ${students.length}</div></div>
-        <div><div class="tiny muted">أعمدة</div><div style="font-family:var(--font-head);font-size:22px">${nCols}</div></div>
+        <div><div class="tiny muted">${t('stat_class_avg')}</div><div style="font-family:var(--font-head);font-size:22px;color:var(--teal-700)">${avgPct === null ? '—' : fmt(Math.round(avgPct * 10) / 10) + '%'}</div></div>
+        <div><div class="tiny muted">${t('stat_with_data')}</div><div style="font-family:var(--font-head);font-size:22px">${withData.length} من ${students.length}</div></div>
+        <div><div class="tiny muted">${t('stat_cols')}</div><div style="font-family:var(--font-head);font-size:22px">${nCols}</div></div>
       </div>`;
   }
 
@@ -482,12 +483,15 @@ async function voiceConfirm(root, cls, students, assessments, transcript){
   const suggestions = matchStudents(parsed.name || transcript, students, 5);
   const picked = suggestions[0] || null;
   const cols = assessments.slice().reverse();
-  const draft = { sid: picked ? picked.id : students[0].id, aid: cols[0].id, score: parsed.score };
+  const draft = { sid: picked ? picked.id : '', aid: cols[0].id, score: parsed.score };   // مفيش اختيار تلقائي لأول طالب
   const body = `
     <p class="small muted">سمعت: «${escapeHtml(transcript)}»</p>
     ${parsed.score === null ? '<p class="small" style="color:var(--err)">مش لاقي درجة في الكلام — اكتبها تحت.</p>' : ''}
     <div class="field"><label for="v-student">الطالب</label>
-      <select id="v-student" class="input">${students.map(x => `<option value="${x.id}" ${draft.sid === x.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}</select>
+      <select id="v-student" class="input">
+        <option value="">— اختار الطالب —</option>
+        ${students.map(x => `<option value="${x.id}" ${draft.sid === x.id ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('')}
+      </select>
       ${suggestions.length > 1 ? `<span class="hint">أقرب أسماء: ${suggestions.map(x => escapeHtml(x.name)).join(' · ')}</span>` : ''}
     </div>
     <div class="field"><label for="v-score">الدرجة</label>
@@ -507,9 +511,13 @@ async function voiceConfirm(root, cls, students, assessments, transcript){
     }
   });
   if (res !== 'ok') return;
-  const num = normalizeNumberInput(String(draft.score ?? ''));
+  if (!draft.sid){ toast('اختار الطالب الأول', 'err'); return; }
+  const rawScore = String(draft.score ?? '').trim();
+  if (!rawScore){ toast('اكتب الدرجة الأول', 'err'); return; }          // الفاضي مش صفر
+  const num = normalizeNumberInput(rawScore);
   const col = assessments.find(a => a.id === draft.aid);
-  if (num === null || num === undefined || !isFinite(num) || num < 0){ toast('الدرجة مش صحيحة — اكتب رقم موجب', 'err'); return; }
+  if (num === '' || num === null || num === undefined || !isFinite(Number(num)) || Number(num) < 0){ toast('الدرجة مش صحيحة — اكتب رقم موجب', 'err'); return; }
+  draft.score = Number(num);
   if (col && num > col.max){ toast(`الدرجة أكبر من الحد (${col.max})`, 'err'); return; }
   await db.put('grades', { id: `${draft.aid}::${draft.sid}`, aid: draft.aid, sid: draft.sid, value: num, at: Date.now() });
   flashSavedChip();

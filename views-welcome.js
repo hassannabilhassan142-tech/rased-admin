@@ -36,6 +36,7 @@ export function renderLeadStep(root, { onDone }){
         <div class="field"><label for="wl-phone">رقم التليفون</label>
           <input id="wl-phone" class="input" dir="ltr" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx" autocomplete="tel"></div>
         <button class="btn primary block" id="wl-go" style="margin-top:6px">دخول</button>
+        <p id="wl-msg" class="small" style="margin-top:8px;min-height:18px"></p>
       </div>
     </main>`;
 
@@ -53,12 +54,13 @@ export function renderLeadStep(root, { onDone }){
   go.addEventListener('click', async () => {
     const name = nameEl.value.trim();
     const phone = digits(phoneEl.value);
-    if (name.length < 2){ msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; msg.style.color = 'var(--err)'; return; }
-    if (!phoneOk(phone)){ msg.textContent = 'رقم الموبايل لازم يبقى مصري: ٠١ + ٩ أرقام.'; msg.style.color = 'var(--err)'; return; }
+    if (name.length < 2){ if (msg) msg.textContent = 'اكتب اسمك (حرفين على الأقل).'; if (msg) msg.style.color = 'var(--err)'; return; }
+    if (!phoneOk(phone)){ if (msg) msg.textContent = 'رقم الموبايل لازم يبقى مصري: ٠١ + ٩ أرقام.'; if (msg) msg.style.color = 'var(--err)'; return; }
     go.disabled = true;
-    msg.style.color = 'var(--muted)';
-    msg.textContent = 'ثانية واحدة…';
-    await postLead({ name, phone, source: 'first-run' });   // لو النت قطع بيتحفظ ويتبعت بعدين
+    if (msg) msg.style.color = 'var(--muted)';
+    if (msg) msg.textContent = 'ثانية واحدة…';
+    try { await postLead({ name, phone, source: 'first-run' }); }   // لو النت قطع بيتحفظ ويتبعت بعدين
+    catch { /* مفيش نت — بنكمّل عادي، والبيانات هتتبعت لما يرجع */ }
     onDone({ name, phone });
   });
   refresh();
