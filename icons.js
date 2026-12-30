@@ -29,7 +29,16 @@ const P = {
   empty: '<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 11h18"/><path d="M8 3v4M16 3v4"/>'
 };
 
-export function icon(name, size = 22, stroke = 1.8){
+// كل تصميم له عائلة أيقونات: سُمك الخط، شكل الأطراف، والزوايا
+const DESIGN_ICON = {
+  misatra: { stroke: 1.75, cap: 'square', join: 'miter' },   // مسطرة: خط مربّع الزوايا
+  sikina:  { stroke: 1.5,  cap: 'round',  join: 'round' },   // سكينة: خط رفيع مدوّر
+  nahar:   { stroke: 2.25, cap: 'round',  join: 'round' }    // نهار: خط تخين مدوّر
+};
+export function iconSet(){ return (document.documentElement.dataset.design || 'misatra'); }
+export function icon(name, size = 22, stroke){
   const d = P[name] || P.info;
-  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${d}</svg>`;
+  const fam = DESIGN_ICON[iconSet()] || DESIGN_ICON.misatra;
+  const w = stroke || fam.stroke;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="${fam.cap}" stroke-linejoin="${fam.join}" aria-hidden="true" focusable="false">${d}</svg>`;
 }
