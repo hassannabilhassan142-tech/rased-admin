@@ -1,4 +1,5 @@
 // app.js — الهيكل، التوجيه، الرئيسية، الفصول، الإعدادات، النسخ الاحتياطي، أول تشغيل
+import { t, getLang, setLang, applyDir, installTranslator, translateTree } from './i18n.js';
 import { db, getSettings, saveSettings, hasData, wipeAll } from './db.js';
 import { state, initStore, reloadClasses, loadClass, getClass, invalidate, classProgress, lightProgress } from './store.js';
 import { escapeHtml, toast, modal, confirmDialog, promptDialog, todayISO, fmtDate, downloadBlob, pickFile, fileStamp, readTextFile } from './util.js';
@@ -15,7 +16,7 @@ import { importOldBackup, importLegacyCodesCsv, codesCsv, listLog } from './impo
 import { renderAssistantView } from './views-assistant.js';
 import { renderAdsAdmin } from './views-ads.js';
 import { renderPayView } from './views-pay.js';
-import { renderVideoView, maybeShowVideoPrompt } from './views-video.js';
+import { renderVideoView } from './views-video.js';
 import { renderManagerView } from './views-manager.js';
 import { renderMessagesView, refreshUnreadBadge } from './views-messages.js';
 import { track, setContext, startTelemetry } from './telemetry.js';
@@ -669,6 +670,8 @@ function startShell(){
 
 // ---------------- الإقلاع ----------------
 async function boot(){
+  applyDir();                      // لغة الواجهة واتجاهها قبل أي رسم
+  installTranslator();
   await initStore();
   await ensureTrialStarted();
   // وضع العرض التجريبي: ?demo=1 بيحمّل بيانات تجريبية على جهاز جديد
@@ -709,8 +712,7 @@ async function boot(){
     if (state.settings.theme === 'auto') applyTheme('auto');
   });
   window.addEventListener('hashchange', route);
-  // برومبت الفيديو مرة واحدة بعد أول تشغيل (مش هيوقف الشاشة لو حصل خطأ)
-  if (!location.hash.startsWith('#/parent/')) setTimeout(() => { maybeShowVideoPrompt().catch(() => {}); }, 2500);
+  // نسخة الأدمن: مفيش برومبت فيديو للمعلم — دي شاشة صاحب البرنامج
   const parentLink = location.hash.startsWith('#/parent/');
   // نسخة الأدمن: صاحب التطبيق مش محتاج شاشة الاسم والرقم
   if (!parentLink && !state.settings.leadName && localStorage.getItem('rased-admin-mode') !== '1' && params.get('demo') !== '1') {

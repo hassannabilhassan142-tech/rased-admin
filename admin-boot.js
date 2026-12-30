@@ -22,6 +22,9 @@ function gate(){
       </div>
       <p class="tiny muted" style="text-align:center;margin-top:16px">نسخة الأدمن فيها كل شاشات المعلم + الطلبات والباقات وتوليد الأكواد.</p>
     </main>`;
+  // لغة الواجهة على البوّابة كمان
+  import('./i18n.js').then(m => { try { m.applyDir(); m.translateTree(app); } catch(e){} }).catch(()=>{});
+
   const go = async () => {
     const url = document.getElementById('g-url').value.trim();
     const key = document.getElementById('g-key').value.trim();
