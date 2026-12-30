@@ -1,4 +1,4 @@
-export const BUILD = '160';
+export const BUILD = '161';
 // app.js — الهيكل، التوجيه، الرئيسية، الفصول، الإعدادات، النسخ الاحتياطي، أول تشغيل
 import { t, getLang, setLang, applyDir, installTranslator, translateTree } from './i18n.js';
 import { db, getSettings, saveSettings, hasData, wipeAll } from './db.js';
