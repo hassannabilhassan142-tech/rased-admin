@@ -315,3 +315,7 @@ main{animation:viewIn .18s ease both}
 /* وضع الإنجليزي: أسطر فيها بيانات عربية جنب أرقام إنجليزية تتقرأ في اتجاهها الصح */
 html[dir="ltr"] .item .s,html[dir="ltr"] .item .t,html[dir="ltr"] .meta .s{unicode-bidi:plaintext}
 html[dir="ltr"] .appbar .sub{unicode-bidi:isolate;direction:ltr}
+
+/* رقم العميل مخفي جزئيًا */
+.phone-cell{font-family:var(--font-head);letter-spacing:.5px;cursor:pointer;border-bottom:1px dashed currentColor}
+.phone-cell.revealed{border-bottom:0;color:var(--teal-700,#0E5566)}

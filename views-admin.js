@@ -8,6 +8,27 @@ import { getSettings } from './db.js';
 
 const KEY_STORE = 'rased-seller-key';
 
+// رقم العميل مخفي جزئيًا في القوايم — بيدوس عليه يبان كامل
+function maskPhone(p){
+  const d = String(p || '').replace(/\D/g, '');
+  if (d.length < 7) return escapeHtml(String(p || ''));
+  return `${d.slice(0, 4)}•••${d.slice(-3)}`;
+}
+function phoneCell(p){
+  return `<span class="phone-cell" data-phone="${escapeHtml(String(p || ''))}" role="button" tabindex="0" title="دوس تشوف الرقم كامل">${maskPhone(p)}</span>`;
+}
+
+// سطر توضيحي تحت كل تاب — عشان الفرق يبقى واضح
+const TAB_NOTES = {
+  orders: 'طلبات الشراء الحقيقية اللي جاية من شاشة الدفع في التطبيق — دي اللي بتفعّلها أو تحوّلها لباقة.',
+  bundles: 'باقات المعلمين (٥ أو ١٠ مقاعد) ومقاعد كل باقة.',
+  leads: 'اللي سجّل اسمه ورقمه في أول تشغيل ومطلبش/ماكملش الدفع — دول مش طلبات، دول متابعة.',
+  activity: 'مين فاتح التطبيق دلوقتي وإيه آخر شاشة.',
+  chat: 'رسايل العملاء جوه التطبيق والرد عليها.',
+  codes: 'توليد أكواد التفعيل بعد ما الدفع يتأكد.',
+  security: 'حالة الأمان والإحصاءات.'
+};
+
 export async function renderAdminView(root){
   const settings = await getSettings();
   const key = sessionStorage.getItem(KEY_STORE) || '';
@@ -17,6 +38,7 @@ export async function renderAdminView(root){
     <div class="appbar">
       <button class="iconbtn" data-nav="#/more" aria-label="رجوع">${icon('chevron', 20)}</button>
       <div class="title">الإدارة<div class="sub">طلبات · باقات · أكواد</div></div>
+      <button class="btn sm ghost" id="adm-logout" style="flex:0 0 auto">خروج</button>
     </div>
     <main>
       <div class="btnrow" id="adm-tabs">
@@ -28,6 +50,10 @@ export async function renderAdminView(root){
         <button class="btn sm" data-tab="codes" aria-pressed="false">توليد الأكواد</button>
         <button class="btn sm" data-tab="security" aria-pressed="false">الأمان</button>
       </div>
+      <div class="card" style="border-color:var(--warn,#B8862B);background:var(--gold-soft,#FBF3E3);margin-top:8px">
+        <p class="tiny" style="font-weight:700">⚠️ بيانات عملاء — الجلسة بتقفل لوحدها بعد 20 دقيقة من غير استخدام</p>
+      </div>
+      <p class="tiny muted" id="adm-note" style="margin-top:6px"></p>
       <div id="adm-pane" style="margin-top:12px"></div>
     </main>`;
 
@@ -36,6 +62,16 @@ export async function renderAdminView(root){
     return;
   }
 
+  root.querySelector('#adm-logout')?.addEventListener('click', () => {
+    try {
+      sessionStorage.removeItem('rased-admin-unlocked');
+      sessionStorage.removeItem(KEY_STORE);
+      sessionStorage.removeItem('rased-admin-seen');
+    } catch {}
+    toast('خرجت من اللوحة', 'ok');
+    setTimeout(() => location.reload(), 400);
+  });
+
   const pane = root.querySelector('#adm-pane');
   root.querySelectorAll('#adm-tabs button').forEach(b => b.addEventListener('click', () => {
     tab = b.dataset.tab;
@@ -43,7 +79,17 @@ export async function renderAdminView(root){
     draw();
   }));
 
+  // كشف رقم العميل بالدوس عليه
+  root.addEventListener('click', e => {
+    const el = e.target.closest('.phone-cell');
+    if (!el) return;
+    el.textContent = el.dataset.phone;
+    el.classList.add('revealed');
+  });
+
+  const note = root.querySelector('#adm-note');
   async function draw(){
+    note.textContent = TAB_NOTES[tab] || '';
     if (tab === 'orders') return drawOrders();
     if (tab === 'bundles') return drawBundles();
     if (tab === 'leads') return drawLeads();
@@ -62,7 +108,7 @@ export async function renderAdminView(root){
         <div class="card" style="margin-bottom:10px">
           <div class="row between"><b>${escapeHtml(o.name)}</b>
             <span class="badge ${o.status === 'activated' ? 'ok' : 'info'}">${o.status === 'activated' ? 'مفعّل' : (o.status === 'paid' ? 'مدفوع' : 'جديد')}</span></div>
-          <div class="small muted">${escapeHtml(o.phone)} · جهاز ${escapeHtml(o.device)}</div>
+          <div class="small muted">${phoneCell(o.phone)} · جهاز ${escapeHtml(o.device)}</div>
           <div class="small muted">${escapeHtml((PRICES[o.tier] || {}).name || o.tier)} · ${o.method === 'vodafone' ? 'فودافون كاش' : 'إنستاباي'} · ${escapeHtml(String(o.created_at || '').slice(0, 16).replace('T', ' '))}</div>
           ${o.status !== 'activated' ? `<button class="btn sm primary" data-act="order" data-id="${escapeHtml(o.id)}" style="margin-top:8px">فعّل</button>` : ''}
         </div>`).join('');
@@ -160,7 +206,7 @@ export async function renderAdminView(root){
         <div class="card" style="margin-bottom:10px">
           <div class="row between"><b>${escapeHtml(l.name)}</b>
             <span class="badge info">${escapeHtml(String(l.created_at || '').slice(0, 16).replace('T', ' '))}</span></div>
-          <div class="small muted">${escapeHtml(l.phone)}${l.device ? ' · جهاز ' + escapeHtml(l.device) : ''}</div>
+          <div class="small muted">${phoneCell(l.phone)}${l.device ? ' · جهاز ' + escapeHtml(l.device) : ''}</div>
           ${l.tier ? `<div class="tiny muted">الباقة اللي اختارها: ${escapeHtml((PRICES[l.tier] || {}).name || l.tier)}</div>` : ''}
           <a class="btn sm" style="margin-top:8px" href="${waLink(l)}" target="_blank" rel="noopener">كلّمه على واتساب</a>
         </div>`).join('');

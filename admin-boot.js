@@ -1,5 +1,9 @@
 // admin-boot.js — بوّابة نسخة الأدمن: مفتاح البائع لازم قبل ما التطبيق يفتح
 const UNLOCK = 'rased-admin-unlocked';
+const FAILS = 'rased-admin-fails';
+const LOCK_UNTIL = 'rased-admin-lock-until';
+const SEEN = 'rased-admin-seen';
+const SESSION_MIN = 20;            // الجلسة بتقفل بعد 20 دقيقة بدون استخدام
 const KEY_STORE = 'rased-seller-key';
 const URL_STORE = 'rased-cloud-url';
 
@@ -14,6 +18,10 @@ function gate(){
   app.innerHTML = `
     <div class="appbar"><div class="title">لوحة إدارة رصد برو<div class="sub">لصاحب التطبيق فقط</div></div></div>
     <main>
+      <div class="card" style="border-color:var(--warn,#B8862B);background:var(--gold-soft,#FBF3E3)">
+        <p class="small" style="font-weight:700;margin-bottom:6px">⚠️ دي بيانات عملاء حقيقية</p>
+        <p class="tiny muted">اللوحة فيها أسماء وأرقام موبايلات ناس اشترت. متشاركهاش مع حد، واقفل الجلسة أول ما تخلص شغلك.</p>
+      </div>
       <div class="card">
         <p class="small muted" style="margin-bottom:10px">الدخول بمفتاح البائع (SELLER_KEY) المسجل على السيرفر. البيانات بتتحفظ على الجهاز ده لوحده ومفيش حاجة بتتبعت لأي مكان.</p>
         <div class="field"><label for="g-url">عنوان السيرفر (Worker)</label>
@@ -86,11 +94,30 @@ function gate(){
     const url = document.getElementById('g-url').value.trim();
     const key = document.getElementById('g-key').value.trim();
     const msg = document.getElementById('g-msg');
+    // قفل بعد 5 محاولات غلط لمدة 10 دقايق
+    const lockUntil = Number(localStorage.getItem(LOCK_UNTIL) || 0);
+    if (lockUntil && Date.now() < lockUntil){
+      const mins = Math.ceil((lockUntil - Date.now()) / 60000);
+      msg.textContent = `محاولات غلط كتير — استنى ${mins} دقيقة وجرّب تاني.`;
+      msg.style.color = 'var(--err)'; return;
+    }
     if (!url || !key){ msg.textContent = 'اكتب عنوان السيرفر والمفتاح'; return; }
     msg.textContent = 'بيتحقق…';
     try {
       const res = await fetch(url.replace(/\/$/, '') + '/api/admin/orders', { headers: { Authorization: 'Bearer ' + key } });
-      if (res.status === 401){ msg.textContent = 'المفتاح غلط — راجع مفتاح البائع (SELLER_KEY) وجرّب تاني.'; msg.style.color = 'var(--err)'; return; }
+      if (res.status === 401){
+        const fails = Number(localStorage.getItem(FAILS) || 0) + 1;
+        localStorage.setItem(FAILS, String(fails));
+        if (fails >= 5){
+          localStorage.setItem(LOCK_UNTIL, String(Date.now() + 10 * 60000));
+          localStorage.setItem(FAILS, '0');
+          msg.textContent = 'المفتاح غلط ٥ مرات — الدخول مقفول ١٠ دقايق.';
+        } else {
+          msg.textContent = `المفتاح غلط — فاضل ${5 - fails} محاولة قبل ما الدخول يتقفل.`;
+        }
+        msg.style.color = 'var(--err)'; return;
+      }
+      localStorage.setItem(FAILS, '0'); localStorage.removeItem(LOCK_UNTIL);
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false){ msg.textContent = data.error || ('فشل (' + res.status + ')'); return; }
       localStorage.setItem('rased-admin-mode', '1');
@@ -98,6 +125,7 @@ function gate(){
       try { if (remEl.checked) localStorage.setItem(KEY_STORE, key); } catch {}
       sessionStorage.setItem(KEY_STORE, key);
       sessionStorage.setItem(UNLOCK, '1');
+      sessionStorage.setItem(SEEN, String(Date.now()));
       location.reload();
     } catch (e){
       msg.textContent = 'مش قادر أوصل للسيرفر — اتأكد من عنوان الـ Worker (لازم يبدأ بـ https:// وينتهي بـ workers.dev) ومن إن الإنترنت شغال، وبعدين جرّب تاني.';
@@ -129,5 +157,22 @@ function adminError(msg){
 }
 window.addEventListener('unhandledrejection', e => { const m = String(e.reason?.message || e.reason || ''); if (/version|indexeddb|database/i.test(m)) adminError(m); });
 
-if (sessionStorage.getItem(UNLOCK) === '1') import('./app.js').catch(e => adminError(e.message));
-else gate();
+// الجلسة بتقفل لوحدها بعد 20 دقيقة بدون استخدام
+const lastSeen = Number(sessionStorage.getItem(SEEN) || 0);
+if (sessionStorage.getItem(UNLOCK) === '1' && lastSeen && (Date.now() - lastSeen) > SESSION_MIN * 60000){
+  sessionStorage.removeItem(UNLOCK);
+  sessionStorage.removeItem(KEY_STORE);
+  sessionStorage.removeItem(SEEN);
+}
+if (sessionStorage.getItem(UNLOCK) === '1'){
+  const touch = () => { try { sessionStorage.setItem(SEEN, String(Date.now())); } catch {} };
+  ['click', 'keydown', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, touch, { passive: true }));
+  setInterval(() => {
+    const seen = Number(sessionStorage.getItem(SEEN) || 0);
+    if (seen && Date.now() - seen > SESSION_MIN * 60000){
+      sessionStorage.removeItem(UNLOCK); sessionStorage.removeItem(KEY_STORE); sessionStorage.removeItem(SEEN);
+      location.reload();
+    }
+  }, 60000);
+  import('./app.js').catch(e => adminError(e.message));
+} else gate();
