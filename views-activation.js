@@ -47,12 +47,13 @@ export async function renderActivationView(root){
             <div class="avatar">${icon('school', 20)}</div>
             <div class="meta">
               <div class="t">مدرسة — حتى ${b.classes} فصل</div>
-              <div class="s">${b.price} جنيه/الترم · شاملة تقارير المدير</div>
+              <div class="s">${b.price} جنيه في الترم</div>
+              <div class="s" style="color:var(--teal-700)">شاملة تقارير المدير</div>
             </div>
             <button class="btn sm primary" data-nav="#/pay?school=${b.code}">اطلب</button>
           </div>`).join('')}
         </div>
-        <p class="tiny muted" style="margin-top:10px">أكتر من ٤٠ فصل: ${SCHOOL_PER_CLASS} جنيه للفصل في الترم — اطلبها من صفحة الدفع.</p>
+        <p class="tiny muted" style="margin-top:10px">أكتر من ٤٠ فصل: ${SCHOOL_PER_CLASS} جنيه للفصل في الترم.</p>
       </div>
 
 
