@@ -584,6 +584,7 @@ async function renderAbout(){
 // ---------------- أول تشغيل ----------------
 async function renderOnboarding(){
   const s = state.settings;
+  document.getElementById('boot')?.remove();
   app.hidden = false;
   app.innerHTML = `
     <div class="appbar"><div class="title">أهلاً بيك في رصد برو<div class="sub">دقيقتين ونبدأ</div></div></div>
@@ -667,6 +668,11 @@ async function boot(){
   // وضع العرض التجريبي: ?demo=1 بيحمّل بيانات تجريبية على جهاز جديد
   const params = new URLSearchParams(location.search);
   if (params.get('demo') === '1') setDemoMode();
+  // نسخة الأدمن: صاحب التطبيق داخل بالفعل بمفتاح البائع، مش محتاج شاشة الترحيب
+  if (localStorage.getItem('rased-admin-mode') === '1' && !state.settings.onboarded){
+    await saveSettings({ onboarded: true, teacher: 'صاحب التطبيق', school: 'رصد برو', subject: 'رياضيات', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول' });
+    state.settings = await getSettings();
+  }
   if (params.get('demo') === '1' && !state.settings.onboarded) {
     const { seedDemoData, seedSchoolDemo } = await import('./seed.js');
     await saveSettings({ onboarded: true, teacher: 'أ. حسن نبيل', school: 'مدرسة النور الابتدائية', administration: 'إدارة وسط القاهرة', directorate: 'مديرية التربية والتعليم بالقاهرة', subject: 'رياضيات', stage: 'ابتدائي', year: '2026/2027', term: 'الترم الأول' });
@@ -681,12 +687,14 @@ async function boot(){
   });
   window.addEventListener('hashchange', route);
   // برومبت الفيديو مرة واحدة بعد أول تشغيل (مش هيوقف الشاشة لو حصل خطأ)
-  setTimeout(() => { maybeShowVideoPrompt().catch(() => {}); }, 2500);
-  if (!state.settings.onboarded) {
+  if (!location.hash.startsWith('#/parent/')) setTimeout(() => { maybeShowVideoPrompt().catch(() => {}); }, 2500);
+  const parentLink = location.hash.startsWith('#/parent/');
+  if (!state.settings.onboarded && !parentLink) {
     renderOnboarding();
     return;
   }
-  startShell();
+  if (!parentLink) startShell();
+  else { document.getElementById('boot')?.remove(); app.hidden = false; }
   await route();
   // تسجيل عامل الخدمة للعمل أوفلاين
   if ('serviceWorker' in navigator) {

@@ -41,7 +41,7 @@ export function renderParentView(root, payloadStr){
             ${(cells || []).map(c => `<tr style="border-top:1px solid var(--line)">
               <td style="padding:10px 12px">${escapeHtml(c.title)}</td>
               <td style="padding:10px;text-align:center">${c.max}</td>
-              <td style="padding:10px;text-align:center;font-weight:700;color:${c.value === null ? 'var(--err)' : 'var(--ink)'}">${c.value === null ? 'غايب' : fmt(c.value)}</td>
+              <td style="padding:10px;text-align:center;font-weight:700;color:${c.value === null ? 'var(--muted)' : 'var(--ink)'}">${c.value === null ? 'لم يُرصد' : fmt(c.value)}</td>
             </tr>`).join('')}
           </tbody>
         </table>

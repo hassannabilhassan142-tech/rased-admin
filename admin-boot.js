@@ -30,14 +30,18 @@ function gate(){
     msg.textContent = 'بيتحقق…';
     try {
       const res = await fetch(url.replace(/\/$/, '') + '/api/admin/orders', { headers: { Authorization: 'Bearer ' + key } });
-      if (res.status === 401){ msg.textContent = 'المفتاح غلط'; return; }
+      if (res.status === 401){ msg.textContent = 'المفتاح غلط — راجع مفتاح البائع (SELLER_KEY) وجرّب تاني.'; msg.style.color = 'var(--err)'; return; }
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false){ msg.textContent = data.error || ('فشل (' + res.status + ')'); return; }
+      localStorage.setItem('rased-admin-mode', '1');
       localStorage.setItem(URL_STORE, url);
       sessionStorage.setItem(KEY_STORE, key);
       sessionStorage.setItem(UNLOCK, '1');
       location.reload();
-    } catch (e){ msg.textContent = 'مش قادر أوصل للسيرفر: ' + e.message; }
+    } catch (e){
+      msg.textContent = 'مش قادر أوصل للسيرفر — اتأكد من عنوان الـ Worker (لازم يبدأ بـ https:// وينتهي بـ workers.dev) ومن إن الإنترنت شغال، وبعدين جرّب تاني.';
+      msg.style.color = 'var(--err)';
+    }
   };
   document.getElementById('g-go').addEventListener('click', go);
   document.getElementById('g-key').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });

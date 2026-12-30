@@ -6,7 +6,7 @@ import { speechSupported, listenOnce, parseSpokenEntry, parseSpokenEntries, matc
 import { validateGrade, gradeLabel, sortStudents } from './calc.js';
 import { icon } from './icons.js';
 
-const ROW_H = 47;
+let ROW_H = 52;   // بنقيسه من أول صف بعد الرسم وبنصحّحه لوحده
 
 export async function renderGradeView(root, classId){
   const data = await loadClass(classId);
@@ -155,6 +155,11 @@ export async function renderGradeView(root, classId){
     const start = Math.max(0, Math.floor(scrollTop / ROW_H) - 5);
     const end = Math.min(rowState.length, Math.ceil((scrollTop + viewH) / ROW_H) + 5);
     if (!force && tbody.dataset.start === String(start) && tbody.dataset.end === String(end)) return;
+    // نحفظ الخانة اللي فيها المؤشر عشان مايتلخبطش المستخدم وقت الرسم
+    const act = document.activeElement;
+    const keep = (act && act.tagName === 'INPUT' && tbody.contains(act))
+      ? { r: act.dataset.r, c: act.dataset.c, s: act.selectionStart, e: act.selectionEnd }
+      : null;
     painting = true;
     const padTop = start * ROW_H;
     const padBottom = (rowState.length - end) * ROW_H;
@@ -164,14 +169,21 @@ export async function renderGradeView(root, classId){
     if (padBottom) html += `<tr style="height:${padBottom}px"><td colspan="${nCols + 4}" style="padding:0;border:0"></td></tr>`;
     tbody.innerHTML = html;
     tbody.dataset.start = start; tbody.dataset.end = end;
+    // ارتفاع الصف الحقيقي (الاسم الطويل بيلفّ) — نظبط عليه حسابات السكرول
+    const probe = tbody.querySelector('tr[data-row]');
+    if (probe){
+      const h = Math.round(probe.getBoundingClientRect().height);
+      if (h > 20 && Math.abs(h - ROW_H) > 1){ ROW_H = h; painting = false; paint(true); return; }
+    }
+    if (keep){
+      const back = tbody.querySelector(`input[data-r="${keep.r}"][data-c="${keep.c}"]`);
+      if (back){ back.focus({ preventScroll: true }); try { back.setSelectionRange(keep.s, keep.e); } catch {} }
+    }
     painting = false;
   }
 
-  wrap.addEventListener('scroll', () => {
-    const active = document.activeElement;
-    if (active && active.tagName === 'INPUT' && tbody.contains(active)) return; // متقاطعش على اللي بيكتب
-    paint();
-  }, { passive: true });
+  wrap.addEventListener('scroll', () => { paint(); }, { passive: true });
+  window.addEventListener('resize', () => paint(true));
 
   function focusCell(r, c){
     const idx = Math.max(0, Math.min(rowState.length - 1, r));
@@ -328,8 +340,6 @@ export async function renderGradeView(root, classId){
   root.querySelector('#paste-grades')?.addEventListener('click', () => openPaste());
   paint(true);
   updateProgress();
-  const first = tbody.querySelector('input');
-  if (first) first.focus({ preventScroll: true });
 }
 
 /** لصق درجات من إكسل: عمود واحد بالترتيب، أو جدول كامل (اسم + درجات) */

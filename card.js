@@ -83,9 +83,9 @@ export async function buildStudentCard({ student, cls, rows, assessments, absenc
     g.font = '400 28px "Noto Sans Arabic", sans-serif';
     g.fillText(`${a.title} (من ${a.max})`, W - pad - 20, y);
     g.textAlign = 'left';
-    g.fillStyle = cell.value === null ? '#AE2A22' : '#0E5566';
+    g.fillStyle = cell.value === null ? '#7B8A91' : '#0E5566';
     g.font = '700 32px "Noto Kufi Arabic", sans-serif';
-    g.fillText(cell.value === null ? 'غايب' : fmt(cell.value), pad + 40, y);
+    g.fillText(cell.value === null ? 'لم يُرصد' : fmt(cell.value), pad + 40, y);
   }
 
   // التقدير والغياب

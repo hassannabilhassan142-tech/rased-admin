@@ -19,7 +19,12 @@ async function call(settings, path, { method = 'GET', body, key } = {}){
   const url = cloudUrl(settings).replace(/\/$/, '') + path;
   const headers = { 'Content-Type': 'application/json' };
   if (key) headers.Authorization = 'Bearer ' + key;
-  const res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  let res;
+  try {
+    res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error('مش قادر أوصل للسيرفر — اتأكد من الإنترنت ومن عنوان الـ Worker، وبعدين جرّب تاني');
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) throw new Error(data.error || ('فشل الاتصال (' + res.status + ')'));
   return data;

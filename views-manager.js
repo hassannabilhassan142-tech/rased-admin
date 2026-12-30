@@ -85,7 +85,7 @@ export async function renderManagerView(root){
             <div class="meta">
               <div class="t">${escapeHtml(c.name)} <span class="tiny muted">· ${escapeHtml(teacherOf(c))}</span></div>
               <div class="s">متوسط ${fmt(Math.round(d.avg * 10) / 10)}% · ${d.students.length} طالب · اكتمال الرصد ${d.completion}%</div>
-              <div class="s">أعلى: ${d.best ? escapeHtml(d.best.name) + ' (' + fmt(Math.round(d.best.percent)) + '%)' : '—'} · أضعف: ${d.worst ? escapeHtml(d.worst.name) + ' (' + fmt(Math.round(d.worst.percent)) + '%)' : '—'}</div>
+              <div class="s">أعلى: ${d.best ? escapeHtml(d.best.student?.name || '—') + ' (' + fmt(Math.round(d.best.percent)) + '%)' : '—'} · أضعف: ${d.worst ? escapeHtml(d.worst.student?.name || '—') + ' (' + fmt(Math.round(d.worst.percent)) + '%)' : '—'}</div>
               <div class="s">غياب ${d.absentTotal} · حضور ${d.attendancePct === null ? '—' : d.attendancePct + '%'} · أيام مسجلة ${d.days}</div>
             </div>
           </div>`;
@@ -126,7 +126,7 @@ export function buildSchoolReport({ classes, byClass, teachers, schoolAvg, total
       <td>${escapeHtml(teacherOf(c))}</td>
       <td>${d.students.length}</td>
       <td>${fmt(Math.round(d.avg * 10) / 10)}%</td>
-      <td>${d.best ? escapeHtml(d.best.name) : '—'}</td>
+      <td>${d.best ? escapeHtml(d.best.student?.name || d.best.name) : '—'}</td>
       <td>${d.absentTotal}</td>
       <td>${d.attendancePct === null ? '—' : d.attendancePct + '%'}</td>
       <td>${d.completion}%</td>
