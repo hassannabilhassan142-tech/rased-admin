@@ -117,6 +117,20 @@ function tierOf(n){
   return ['B', 'P', 'S'].includes(t) ? t : 'B';
 }
 
+/** يبني كود جديد — يستخدمه صاحب التطبيق عند البيع */
+export async function mintCode({ term = currentTermIndex(), days = daysSinceBase(), serial, tier = 'B', device = '' } = {}){
+  const t = ['B', 'P', 'S'].includes(tier) ? tier : 'B';
+  const s = serial ?? Math.floor(Math.random() * (2 ** 20));
+  const payload = encodePayload({ term, days, serial: s });
+  const dev = String(device || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (dev){
+    const sum = await checksum(payload, t, dev);
+    return `RSD2-${t}-${payload.slice(0, 4)}-${payload.slice(4, 8)}-${deviceTag(dev)}-${sum}`;
+  }
+  const sum = await checksum(payload, t);
+  return `RSD2-${t}-${payload.slice(0, 4)}-${payload.slice(4, 8)}-${sum}`;
+}
+
 export function currentTermIndex(d = new Date()){
   const m = d.getMonth();
   const schoolYearStart = m >= 8 ? d.getFullYear() : d.getFullYear() - 1;   // العام الدراسي يبدأ سبتمبر
