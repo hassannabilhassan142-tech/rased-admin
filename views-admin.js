@@ -112,6 +112,8 @@ export async function renderAdminView(root){
     const days = u.days_left;
     const tier = u.tier || 'trial';
     const names = { trial: 'تجربة', B: 'أساسي', P: 'برو', S: 'مدرسة' };
+    if (u.sub_status === 'paused') return { cls: 'warn', text: 'موقوف مؤقتًا' };
+    if (u.sub_status === 'cancelled') return { cls: 'err', text: 'ملغي' };
     if (tier === 'trial') return { cls: 'info', text: 'تجربة' + (Number.isFinite(days) ? ` · باقي ${days} يوم` : '') };
     if (Number.isFinite(days) && days < 0) return { cls: 'err', text: `${names[tier]} · منتهي` };
     if (Number.isFinite(days) && days <= 7) return { cls: 'warn', text: `${names[tier]} · باقي ${days} يوم` };
