@@ -108,5 +108,26 @@ function gate(){
   document.getElementById('g-key').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
 }
 
-if (sessionStorage.getItem(UNLOCK) === '1') import('./app.js').catch(e => { document.getElementById('app').innerHTML = '<p style="padding:20px">خطأ: ' + e.message + '</p>'; });
+function adminError(msg){
+  const app = document.getElementById('app');
+  if (!app) return;
+  app.innerHTML = `
+    <div class="appbar"><div class="title">لوحة الإدارة</div></div>
+    <main>
+      <div class="card" style="text-align:center">
+        <h3 style="margin-bottom:8px">اللوحة محتاجة تحديث</h3>
+        <p class="small muted" style="line-height:1.9">حصل تعارض في النسخة المحفوظة على الجهاز. البيانات على السيرفر سليمة — اضغط «حدّث الصفحة».</p>
+        <button class="btn primary block" id="ae-reload" style="margin-top:14px">حدّث الصفحة</button>
+        <p class="tiny muted" style="margin-top:10px">لو فضلت المشكلة، امسح بيانات الموقع من إعدادات المتصفح وادخل تاني.</p>
+      </div>
+    </main>`;
+  app.querySelector('#ae-reload')?.addEventListener('click', async () => {
+    try { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch {}
+    location.reload();
+  });
+  console.error('admin boot error:', msg);
+}
+window.addEventListener('unhandledrejection', e => { const m = String(e.reason?.message || e.reason || ''); if (/version|indexeddb|database/i.test(m)) adminError(m); });
+
+if (sessionStorage.getItem(UNLOCK) === '1') import('./app.js').catch(e => adminError(e.message));
 else gate();

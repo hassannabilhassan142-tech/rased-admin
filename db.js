@@ -1,14 +1,25 @@
 // db.js — تخزين محلي على الجهاز (IndexedDB) بدون أي مكتبات
 const DB_NAME = 'rased';
-const DB_VERSION = 2;
-export const STORES = ['settings', 'classes', 'students', 'assessments', 'grades', 'attendance', 'log', 'codes'];
+const DB_VERSION = 4;
+export const STORES = ['settings', 'classes', 'students', 'assessments', 'grades', 'attendance', 'notes', 'log', 'codes', 'archives'];
 
 let dbPromise = null;
 
-function openDB(){
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+/** فتح القاعدة بأمان: لو النسخة المحفوظة على الجهاز أحدث من نسخة الكود، بنفتح بأعلى نسخة مش بنرمي خطأ */
+async function currentVersion(){
+  try {
+    if (indexedDB.databases){
+      const list = await indexedDB.databases();
+      const mine = list.find(d => d.name === DB_NAME);
+      if (mine && mine.version) return Number(mine.version) || 0;
+    }
+  } catch {}
+  return 0;
+}
+
+function openWith(version){
+  return new Promise((resolve, reject) => {
+    const req = version ? indexedDB.open(DB_NAME, version) : indexedDB.open(DB_NAME);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('settings')) db.createObjectStore('settings', { keyPath: 'k' });
@@ -34,11 +45,40 @@ function openDB(){
         const s = db.createObjectStore('log', { keyPath: 'id' });
         s.createIndex('type', 'type');
       }
+      if (!db.objectStoreNames.contains('notes')) {
+        const s = db.createObjectStore('notes', { keyPath: 'id' });
+        s.createIndex('classId', 'classId');
+        s.createIndex('studentId', 'studentId');
+      }
       if (!db.objectStoreNames.contains('codes')) db.createObjectStore('codes', { keyPath: 'old' });
+      if (!db.objectStoreNames.contains('archives')) db.createObjectStore('archives', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+}
+
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = (async () => {
+    const existing = await currentVersion();
+    const want = Math.max(DB_VERSION, existing || 0);
+    let db;
+    try {
+      db = await openWith(want);
+    } catch (err) {
+      // أي تعارض نسخ: نفتح بالنسخة الموجودة نفسها بدل ما نقفل التطبيق
+      db = await openWith(0);
+    }
+    // لو فيه مخزن ناقص (جهاز جاي من نسخة أقدم/أحدث)، نرفع النسخة درجة واحدة ونضيفه
+    const missing = STORES.filter(n => !db.objectStoreNames.contains(n));
+    if (missing.length){
+      const next = db.version + 1;
+      db.close();
+      db = await openWith(next);
+    }
+    return db;
+  })();
   return dbPromise;
 }
 
