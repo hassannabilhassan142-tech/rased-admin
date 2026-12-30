@@ -12,39 +12,33 @@ function gate(){
   const boot = document.getElementById('boot');
   if (boot) boot.remove();
   app.hidden = false;
-  const savedUrl = localStorage.getItem(URL_STORE) || '';
+  const savedUrl = localStorage.getItem(URL_STORE) || 'https://rased-worker.hassan-nabilhassan142.workers.dev';
   const savedKey = localStorage.getItem(KEY_STORE) || '';
   const remember = localStorage.getItem('rased-remember-key') !== '0';
   app.innerHTML = `
-    <div class="appbar"><div class="title">لوحة إدارة رصد برو<div class="sub">لصاحب التطبيق فقط</div></div></div>
-    <main>
-      <div class="card" style="border-color:var(--warn,#B8862B);background:var(--gold-soft,#FBF3E3)">
-        <p class="small" style="font-weight:700;margin-bottom:6px">⚠️ دي بيانات عملاء حقيقية</p>
-        <p class="tiny muted">اللوحة فيها أسماء وأرقام موبايلات ناس اشترت. متشاركهاش مع حد، واقفل الجلسة أول ما تخلص شغلك.</p>
-      </div>
+    <div class="adm-login">
       <div class="card">
-        <p class="small muted" style="margin-bottom:10px">الدخول بمفتاح البائع (SELLER_KEY) المسجل على السيرفر. البيانات بتتحفظ على الجهاز ده لوحده ومفيش حاجة بتتبعت لأي مكان.</p>
-        <div class="field"><label for="g-url">عنوان السيرفر (Worker)</label>
-          <div style="display:flex;gap:8px">
-            <input id="g-url" class="input" dir="ltr" autocomplete="off" placeholder="https://rased-orders.xxxx.workers.dev" value="${savedUrl.replace(/"/g,'&quot;')}" style="flex:1;min-width:0">
-            <button class="btn" type="button" id="g-url-paste" aria-label="لصق" style="flex:0 0 auto">لصق</button>
-          </div></div>
+        <h1>لوحة إدارة رصد برو</h1>
+        <div class="sub">دخول صاحب التطبيق</div>
         <div class="field"><label for="g-key">مفتاح البائع</label>
-          <div style="display:flex;gap:8px">
-            <input id="g-key" class="input" dir="ltr" type="password" autocomplete="off" value="${savedKey.replace(/"/g,'&quot;')}" style="flex:1;min-width:0">
-            <button class="btn" type="button" id="g-eye" aria-label="إظهار المفتاح" aria-pressed="false" style="flex:0 0 auto">إظهار</button>
-            <button class="btn" type="button" id="g-key-paste" aria-label="لصق" style="flex:0 0 auto">لصق</button>
-          </div></div>
-        <label class="row" style="gap:8px;align-items:center;margin:6px 0 12px;font-size:13px;color:var(--ink2)">
+          <input id="g-key" class="input" dir="ltr" type="text" autocomplete="off" placeholder="RSD-XXXX-XXXX-XXXX" value="${savedKey.replace(/"/g,'&quot;')}">
+        </div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:12.5px;color:var(--adm-ink2)">تغيير السيرفر (متقدم)</summary>
+          <div class="field" style="margin-top:8px"><label for="g-url">عنوان السيرفر</label>
+            <input id="g-url" class="input" dir="ltr" autocomplete="off" placeholder="https://rased-worker.xxxx.workers.dev" value="${(savedUrl || 'https://rased-worker.hassan-nabilhassan142.workers.dev').replace(/"/g,'&quot;')}">
+          </div>
+        </details>
+        <label class="row" style="gap:8px;align-items:center;margin:12px 0;font-size:13px;color:var(--adm-ink2)">
           <input type="checkbox" id="g-remember" ${remember ? 'checked' : ''} style="width:20px;height:20px">
-          <span>تذكّر البيانات على الجهاز ده</span>
+          <span>افتح اللوحة من غير مفتاح على الجهاز ده</span>
         </label>
         <button class="btn primary block" id="g-go">دخول</button>
         <button class="btn ghost block" id="g-clear" style="margin-top:8px">امسح البيانات المحفوظة</button>
-        <p class="tiny muted" id="g-msg" style="margin-top:8px"></p>
+        <p class="adm-err" id="g-msg"></p>
+        <p class="tiny" style="margin-top:12px;line-height:1.8">⚠️ دي بيانات عملاء حقيقية — متشاركهاش مع حد، والجلسة بتقفل لوحدها بعد 20 دقيقة من غير استخدام.</p>
       </div>
-      <p class="tiny muted" style="text-align:center;margin-top:16px">نسخة الأدمن فيها كل شاشات المعلم + الطلبات والباقات وتوليد الأكواد.</p>
-    </main>`;
+    </div>`;
   // لغة الواجهة على البوّابة كمان
   import('./i18n.js').then(m => { try { m.applyDir(); m.translateTree(app); } catch(e){} }).catch(()=>{});
 
@@ -75,14 +69,7 @@ function gate(){
       else { el.focus(); }
     } catch { el.focus(); msgEl.textContent = 'المتصفح مش سامح باللصق — اضغط مطوّل على الخانة واختار لصق'; msgEl.style.color = 'var(--ink2)'; }
   };
-  document.getElementById('g-url-paste').addEventListener('click', () => pasteInto(urlEl));
-  document.getElementById('g-key-paste').addEventListener('click', () => pasteInto(keyEl));
-  document.getElementById('g-eye').addEventListener('click', (e) => {
-    const show = keyEl.type === 'password';
-    keyEl.type = show ? 'text' : 'password';
-    e.currentTarget.textContent = show ? 'إخفاء' : 'إظهار';
-    e.currentTarget.setAttribute('aria-pressed', show ? 'true' : 'false');
-  });
+  // الشاشة الجديدة: مفيش أزرار لصق/إظهار — الخانة نص عادي والمفتاح بيتكتب أو بيتلصق بالضغط المطوّل
   document.getElementById('g-clear').addEventListener('click', () => {
     try { localStorage.removeItem(URL_STORE); localStorage.removeItem(KEY_STORE); } catch {}
     urlEl.value = ''; keyEl.value = '';
