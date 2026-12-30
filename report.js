@@ -1,7 +1,7 @@
 // report.js — تقرير شهري لكل طالب (A4، صفحة لكل طالب، من نفس مسار الطباعة/PDF)
-import { computeRows, sortAssessments, absenceCounts } from './calc.js?v=163';
-import { escapeHtml, fmt, fmtDate } from './util.js?v=163';
-import { t, getLang } from './i18n.js?v=163';
+import { computeRows, sortAssessments, absenceCounts } from './calc.js?v=168';
+import { escapeHtml, fmt, fmtDate } from './util.js?v=168';
+import { t, getLang } from './i18n.js?v=168';
 
 const V = (v) => {
   const s = escapeHtml(v === null || v === undefined || String(v).trim() === '' ? '—' : v);

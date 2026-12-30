@@ -1,10 +1,10 @@
 // views-assistant.js — المساعد: بحث عربي مرن + اقتراحات أثناء الكتابة + ثلاث طرق شرح
-import { TOPICS, MODES, searchTopics, normAr, topicText } from './kb.js?v=163';
-import { searchFaq, quickQuestions, faqText, whatsappLink, logMiss } from './assistant.js?v=163';
-import { escapeHtml, toast } from './util.js?v=163';
-import { getSettings } from './db.js?v=163';
-import { icon } from './icons.js?v=163';
-import { getLang, t as t_ } from './i18n.js?v=163';
+import { TOPICS, MODES, searchTopics, normAr, topicText } from './kb.js?v=168';
+import { searchFaq, quickQuestions, faqText, whatsappLink, logMiss } from './assistant.js?v=168';
+import { escapeHtml, toast } from './util.js?v=168';
+import { getSettings } from './db.js?v=168';
+import { icon } from './icons.js?v=168';
+import { getLang, t as t_ } from './i18n.js?v=168';
 
 export async function renderAssistantView(root){
   const s = await getSettings();

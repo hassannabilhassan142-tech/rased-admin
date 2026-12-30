@@ -1,8 +1,8 @@
 // views-welcome.js — أول تشغيل: الاسم والرقم، وبعدها شاشة تعريف بالبرنامج والباقات وطرق الدفع
-import { PRICES, priceLabel } from './pricing.js?v=163';
-import { escapeHtml, toast, fmt } from './util.js?v=163';
-import { icon } from './icons.js?v=163';
-import { postLead, flushLeadQueue } from './api.js?v=163';
+import { PRICES, priceLabel } from './pricing.js?v=168';
+import { escapeHtml, toast, fmt } from './util.js?v=168';
+import { icon } from './icons.js?v=168';
+import { postLead, flushLeadQueue } from './api.js?v=168';
 
 const SUPPORT = '201031006464';
 const INSTAPAY_LINK = 'https://ipn.eg/S/hassan.fatah2098/instapay/0VoBLC';

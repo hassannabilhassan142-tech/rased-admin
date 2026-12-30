@@ -1,5 +1,5 @@
 // kb.js — قاعدة معرفة المساعد: كل موضوع بثلاث طرق شرح + لينك شاشة + دقيقة في الفيديو
-import { getLang } from './i18n.js?v=163';
+import { getLang } from './i18n.js?v=168';
 
 export const MODES = [
   { key: 'short', label: 'قصير', labelEn: 'Short' },
