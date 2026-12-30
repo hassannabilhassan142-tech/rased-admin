@@ -105,3 +105,7 @@ export async function adminList(settings, key, status){
 export async function adminActivate(settings, key, id){
   return call(settings, '/api/admin/activate', { method: 'POST', key, body: { id } });
 }
+
+export async function adminLeads(settings, key){
+  return call(settings, '/api/admin/leads', { key });
+}

@@ -1,5 +1,5 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle } from './cloud.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads } from './cloud.js';
 import { mintCode, currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
@@ -22,6 +22,7 @@ export async function renderAdminView(root){
       <div class="btnrow" id="adm-tabs">
         <button class="btn sm" data-tab="orders" aria-pressed="true">الطلبات</button>
         <button class="btn sm" data-tab="bundles" aria-pressed="false">الباقات</button>
+        <button class="btn sm" data-tab="leads" aria-pressed="false">العملاء المحتملون</button>
         <button class="btn sm" data-tab="codes" aria-pressed="false">توليد الأكواد</button>
       </div>
       <div id="adm-pane" style="margin-top:12px"></div>
@@ -42,6 +43,7 @@ export async function renderAdminView(root){
   async function draw(){
     if (tab === 'orders') return drawOrders();
     if (tab === 'bundles') return drawBundles();
+    if (tab === 'leads') return drawLeads();
     return drawCodes();
   }
 

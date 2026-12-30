@@ -689,6 +689,22 @@ async function boot(){
   // برومبت الفيديو مرة واحدة بعد أول تشغيل (مش هيوقف الشاشة لو حصل خطأ)
   if (!location.hash.startsWith('#/parent/')) setTimeout(() => { maybeShowVideoPrompt().catch(() => {}); }, 2500);
   const parentLink = location.hash.startsWith('#/parent/');
+  // نسخة الأدمن: صاحب التطبيق مش محتاج شاشة الاسم والرقم
+  if (!parentLink && !state.settings.leadName && localStorage.getItem('rased-admin-mode') !== '1' && params.get('demo') !== '1') {
+    document.getElementById('boot')?.remove();
+    app.hidden = false;
+    const { renderWelcomeFlow } = await import('./views-welcome.js');
+    renderWelcomeFlow(app, {
+      onFinish: async (lead) => {
+        await saveSettings({ leadName: lead.name, leadPhone: lead.phone, teacher: state.settings.teacher || lead.name });
+        state.settings = await getSettings();
+        if (!state.settings.onboarded){ renderOnboarding(); return; }
+        startShell();
+        await route();
+      }
+    });
+    return;
+  }
   if (!state.settings.onboarded && !parentLink) {
     renderOnboarding();
     return;
