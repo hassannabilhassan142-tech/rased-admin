@@ -42,3 +42,13 @@ export async function flushLeadQueue(){
   const r = await postLead(q);
   return r.ok;
 }
+
+/** حالة الاشتراك من السيرفر (السيرفر هو اللي بيقرر) */
+export async function fetchLicense(){
+  try {
+    const res = await fetch(WORKER_URL + '/api/license?device=' + encodeURIComponent(deviceCode()));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) return null;
+    return data;
+  } catch { return null; }   // أوفلاين: نكمل بالحالة المحلية
+}

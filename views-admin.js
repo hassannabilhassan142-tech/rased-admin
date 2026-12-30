@@ -1,5 +1,5 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents } from './cloud.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub } from './cloud.js';
 import { mintCode, currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
@@ -170,6 +170,15 @@ export async function renderAdminView(root){
           <div class="small muted">${escapeHtml(u.phone || '—')} · جهاز ${escapeHtml(u.device || '')}</div>
           <div class="small muted">فصول ${u.classes ?? 0} · طلاب ${u.students ?? 0} · درجات ${u.grades ?? 0} · فتح الدفع ${u.pay_opens ?? 0}</div>
           <div class="tiny muted">آخر ظهور ${escapeHtml(ago(u.last_seen))} · آخر شاشة ${escapeHtml(u.screen || '—')}${u.sub_end ? ` · ينتهي ${escapeHtml(String(u.sub_end).slice(0, 10))}` : ''}</div>
+          <div class="btnrow" style="margin-top:8px">
+            <button class="btn sm" data-sub="pause" data-dev="${escapeHtml(u.device)}">إيقاف</button>
+            <button class="btn sm" data-sub="resume" data-dev="${escapeHtml(u.device)}">تشغيل</button>
+            <button class="btn sm" data-sub="renew" data-dev="${escapeHtml(u.device)}">تجديد</button>
+            <button class="btn sm" data-sub="set-tier" data-dev="${escapeHtml(u.device)}">تغيير الباقة</button>
+            <button class="btn sm" data-sub="reissue" data-dev="${escapeHtml(u.device)}">كود جديد</button>
+            <button class="btn sm danger" data-sub="cancel" data-dev="${escapeHtml(u.device)}">إلغاء</button>
+          </div>
+          ${u.sub_code ? `<div class="tiny muted" style="margin-top:6px">الكود: <code dir="ltr">${escapeHtml(u.sub_code)}</code></div>` : ''}
           <button class="btn sm" data-tl="${escapeHtml(u.device)}" style="margin-top:8px">الخط الزمني</button>
           <div id="tl-${escapeHtml(u.device)}" style="margin-top:8px"></div>
         </div>`;
@@ -177,6 +186,30 @@ export async function renderAdminView(root){
 
     pane.querySelectorAll('[data-f]').forEach(btn => btn.addEventListener('click', () => { activityFilter = btn.dataset.f; drawActivity(); }));
     pane.querySelector('#act-refresh')?.addEventListener('click', () => drawActivity());
+    pane.querySelectorAll('[data-sub]').forEach(btn => btn.addEventListener('click', async () => {
+      const device = btn.dataset.dev;
+      const action = btn.dataset.sub;
+      let body = { device, action };
+      try {
+        if (action === 'renew'){
+          const period = prompt('مدة التجديد: اكتب term (ترم) أو 3m أو 12m', 'term');
+          if (!period) return;
+          body.period = period.trim();
+          const tier = prompt('الباقة: B (أساسي) أو P (برو) أو S (مدرسة)', 'P');
+          if (tier) body.tier = tier.trim().toUpperCase();
+        } else if (action === 'set-tier'){
+          const tier = prompt('الباقة الجديدة: B (أساسي) أو P (برو) أو S (مدرسة)', 'P');
+          if (!tier) return;
+          body.tier = tier.trim().toUpperCase();
+        } else if (action === 'pause' || action === 'cancel'){
+          if (!confirm(action === 'pause' ? 'إيقاف اشتراك الجهاز ده مؤقتًا؟' : 'إلغاء الاشتراك نهائيًا؟')) return;
+        }
+        btn.disabled = true;
+        const r = await adminSub(settings, key, body);
+        toast(r.code ? `الكود: ${r.code}` : 'تم', 'ok');
+        drawActivity();
+      } catch (e){ toast(String(e.message || e), 'err'); btn.disabled = false; }
+    }));
     pane.querySelectorAll('[data-tl]').forEach(btn => btn.addEventListener('click', async () => {
       const box = pane.querySelector('#tl-' + btn.dataset.tl);
       if (box.dataset.open === '1'){ box.innerHTML = ''; box.dataset.open = ''; return; }
