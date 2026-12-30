@@ -115,6 +115,15 @@ export async function adminEvents(settings, key, device){
   return call(settings, '/api/admin/events?device=' + encodeURIComponent(device), { key });
 }
 
+
+export async function adminSecurity(settings, key, limit = 100){
+  return call(settings, '/api/admin/security?limit=' + encodeURIComponent(limit), { key });
+}
+
+export async function adminExport(settings, key){
+  return call(settings, '/api/admin/export', { key });
+}
+
 export async function adminSub(settings, key, payload){
   return call(settings, '/api/admin/sub', { method: 'POST', key, body: payload });
 }

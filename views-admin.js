@@ -1,5 +1,5 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub, adminChats, adminChat, adminSendMessage, adminMint } from './cloud.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub, adminChats, adminChat, adminSendMessage, adminMint, adminSecurity, adminExport } from './cloud.js';
 import { currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
@@ -26,6 +26,7 @@ export async function renderAdminView(root){
         <button class="btn sm" data-tab="activity" aria-pressed="false">النشاط المباشر</button>
         <button class="btn sm" data-tab="chat" aria-pressed="false">المحادثات</button>
         <button class="btn sm" data-tab="codes" aria-pressed="false">توليد الأكواد</button>
+        <button class="btn sm" data-tab="security" aria-pressed="false">الأمان</button>
       </div>
       <div id="adm-pane" style="margin-top:12px"></div>
     </main>`;
@@ -48,6 +49,7 @@ export async function renderAdminView(root){
     if (tab === 'leads') return drawLeads();
     if (tab === 'activity') return drawActivity();
     if (tab === 'chat') return drawChats();
+    if (tab === 'security') return drawSecurity();
     return drawCodes();
   }
 
@@ -87,6 +89,65 @@ export async function renderAdminView(root){
         </div>`;
       }).join('');
     } catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
+  }
+
+
+  const SEC_LABELS = {
+    activate_ok: 'تفعيل ناجح', activate_fail: 'محاولة تفعيل فاشلة', rate_limit: 'تجاوز حد المعدل',
+    bad_seller_key: 'مفتاح بائع غلط', mint: 'توليد كود', turnstile_fail: 'فشل تحقق الروبوت', export: 'تصدير نسخة'
+  };
+
+  async function drawSecurity(){
+    pane.innerHTML = '<p class="small muted">بيحمّل…</p>';
+    let data;
+    try { data = await adminSecurity(settings, key, 150); }
+    catch (e){ pane.innerHTML = '<p class="small muted">مش قادر أجيب السجل — جرّب تاني.</p>'; return; }
+    const counts = data.counts || [];
+    const events = data.events || [];
+    const chips = counts.map(c => `<span class="chip">${escapeHtml(SEC_LABELS[c.kind] || c.kind)}: <b>${c.n}</b></span>`).join(' ');
+    pane.innerHTML = `
+      <div class="card">
+        <h3 style="margin-bottom:8px">آخر ٧ أيام</h3>
+        <div class="btnrow" style="flex-wrap:wrap">${chips || '<span class="small muted">مفيش أحداث لسه.</span>'}</div>
+        <p class="tiny muted" style="margin-top:8px">السجل بيسجل: التفعيل الناجح والفاشل، محاولات الكود الغلط، تجاوز حد المعدل، توليد الأكواد، والتصدير.</p>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <h3 style="margin-bottom:8px">نسخة احتياطية مشفّرة</h3>
+        <p class="small muted">بتنزّل كل بيانات السيرفر ملف واحد مشفّر (AES-GCM) بكلمة سر بتكتبها إنت. من غير الكلمة دي الملف مش بيتفتح.</p>
+        <button class="btn block" id="sec-export" style="margin-top:8px">نزّل نسخة مشفّرة</button>
+        <p class="tiny muted" id="sec-export-msg" style="margin-top:6px"></p>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <h3 style="margin-bottom:8px">الأحداث</h3>
+        ${events.length ? events.map(e => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div class="small"><b>${escapeHtml(SEC_LABELS[e.kind] || e.kind)}</b> · ${escapeHtml(String(e.ts || '').replace('T', ' ').slice(0, 16))}</div>
+            <div class="tiny muted">${escapeHtml(e.detail || '')}${e.device ? ' · جهاز ' + escapeHtml(e.device) : ''}${e.ip ? ' · ' + escapeHtml(e.ip) : ''}</div>
+          </div>`).join('') : '<p class="small muted">مفيش أحداث.</p>'}
+      </div>`;
+
+    pane.querySelector('#sec-export')?.addEventListener('click', async () => {
+      const msg = pane.querySelector('#sec-export-msg');
+      const pass = prompt('كلمة سر التشفير (٨ حروف على الأقل) — احتفظ بيها، من غيرها الملف مش بيتفتح:');
+      if (!pass || pass.length < 8){ if (msg) msg.textContent = 'محتاج كلمة سر ٨ حروف على الأقل.'; return; }
+      if (msg) msg.textContent = 'بيجهّز النسخة…';
+      try {
+        const { dump } = await adminExport(settings, key);
+        const enc = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+        const aes = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+        const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, enc.encode(JSON.stringify(dump)));
+        const out = { v: 1, kdf: 'PBKDF2-SHA256-200000', salt: [...salt], iv: [...iv], data: btoa(String.fromCharCode(...new Uint8Array(ct))) };
+        const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'rased-backup-' + new Date().toISOString().slice(0, 10) + '.enc.json';
+        a.click();
+        if (msg) msg.textContent = 'نزلت النسخة المشفّرة.';
+      } catch (e){ if (msg) msg.textContent = 'التصدير فشل — جرّب تاني.'; }
+    });
   }
 
   async function drawLeads(){
