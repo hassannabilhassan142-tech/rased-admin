@@ -131,3 +131,7 @@ export async function adminChat(settings, key, device){
 export async function adminSendMessage(settings, key, device, body){
   return call(settings, '/api/admin/message', { method: 'POST', key, body: { device, body } });
 }
+
+export async function adminMint(settings, key, payload){
+  return call(settings, '/api/admin/mint', { method: 'POST', key, body: payload });
+}

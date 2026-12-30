@@ -2,64 +2,15 @@
 // الكود الجديد: RSD2-XXXX-XXXX-XX  (يتحقق منه أوفلاين بدون إنترنت)
 // الكود القديم: RSD-XXXX-XXXX      (بيتقبل ويتحول لكود جديد، عشان حق اللي دفع ما يروحش)
 import { db, getSettings, saveSettings } from './db.js';
+import { WORKER_URL } from './api.js';
 import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, TRIAL_DAYS, TRIAL_FEATURES } from './pricing.js';
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';   // Crockford base32 (من غير I,L,O,U)
-const SECRET = 'rased::v2::activation::2026::teal-gold';
 const TERM_BASE_YEAR = 2026;
 const TERM_DAYS = 210;           // مدة الترم
-const LEGACY_ISSUER = 'legacy';
 
 const enc = new TextEncoder();
 
-function toBase32(bits, chars){
-  let out = '';
-  let buf = 0, bitsLeft = 0;
-  for (let i = 0; i < chars; i++) {
-    const take = 5;
-    buf = (buf << take) | (bits >>> (bitsLeft));
-    bitsLeft -= take;
-    out += ALPHABET[buf & 31];
-  }
-  return out;
-}
-
-/** 40 بت → 8 حروف */
-function encodePayload({ term, days, serial }){
-  let bits = '';
-  bits += term.toString(2).padStart(6, '0');
-  bits += days.toString(2).padStart(14, '0');
-  bits += serial.toString(2).padStart(20, '0');
-  let out = '';
-  for (let i = 0; i < 8; i++) out += ALPHABET[parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
-  return out;
-}
-
-function decodePayload(str){
-  let bits = '';
-  for (const ch of str) {
-    const v = ALPHABET.indexOf(ch);
-    if (v < 0) return null;
-    bits += v.toString(2).padStart(5, '0');
-  }
-  if (bits.length !== 40) return null;
-  return {
-    term: parseInt(bits.slice(0, 6), 2),
-    days: parseInt(bits.slice(6, 20), 2),
-    serial: parseInt(bits.slice(20, 40), 2)
-  };
-}
-
-async function hmac(text){
-  const key = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(text));
-  return new Uint8Array(sig);
-}
-
-const DEVICE_KEY = 'rased-device-id';
-const DEMO_KEY = 'rased-demo-mode';
-
-/** وضع العرض (?demo=1): بيفتح كل الميزات للعرض بس، وبينتهي مع إغلاق التاب */
 export function isDemoMode(){
   try { return sessionStorage.getItem(DEMO_KEY) === '1'; } catch { return false; }
 }
@@ -86,13 +37,6 @@ export function deviceTag(device){
   return ALPHABET[v % 32] + ALPHABET[(v >>> 5) % 32];
 }
 
-async function checksum(payload, tier = 'B', device = ''){
-  const mac = await hmac(`v2|${tier}|${payload}|${device || ''}`);
-  // أول 10 بت من الـHMAC
-  const v = ((mac[0] << 8) | mac[1]) >>> 6;
-  return ALPHABET[(v >> 5) & 31] + ALPHABET[v & 31];
-}
-
 export function formatCode(n){
   if (n.length === 17) return `RSD2-${n.charAt(4)}-${n.slice(5, 9)}-${n.slice(9, 13)}-${n.slice(13, 15)}-${n.slice(15)}`;
   return `RSD2-${n.charAt(4)}-${n.slice(5, 9)}-${n.slice(9, 13)}-${n.slice(13)}`;
@@ -115,20 +59,6 @@ export function looksNew(code){
 function tierOf(n){
   const t = n.charAt(4);
   return ['B', 'P', 'S'].includes(t) ? t : 'B';
-}
-
-/** يبني كود جديد — يستخدمه صاحب التطبيق عند البيع */
-export async function mintCode({ term = currentTermIndex(), days = daysSinceBase(), serial, tier = 'B', device = '' } = {}){
-  const t = ['B', 'P', 'S'].includes(tier) ? tier : 'B';
-  const s = serial ?? Math.floor(Math.random() * (2 ** 20));
-  const payload = encodePayload({ term, days, serial: s });
-  const dev = String(device || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (dev){
-    const sum = await checksum(payload, t, dev);
-    return `RSD2-${t}-${payload.slice(0, 4)}-${payload.slice(4, 8)}-${deviceTag(dev)}-${sum}`;
-  }
-  const sum = await checksum(payload, t);
-  return `RSD2-${t}-${payload.slice(0, 4)}-${payload.slice(4, 8)}-${sum}`;
 }
 
 export function currentTermIndex(d = new Date()){
@@ -170,53 +100,24 @@ export function termLabel(termIdx){
   return `${half} ${year}/${year + 1}`;
 }
 
-/** التحقق من كود جديد (أوفلاين) */
-export async function verifyNewCode(code, d = new Date()){
-  const n = normalize(code);
-  if (!looksNew(n)) return { ok: false, reason: 'شكل الكود مش صح' };
-  const tier = tierOf(n);
-  const body = n.slice(5);                 // 10 حروف (كود قديم) أو 12 (كود مربوط بجهاز)
-  const payload = body.slice(0, 8);
-  const bound = body.length === 12;
-  const tag = bound ? body.slice(8, 10) : '';
-  const sum = body.slice(bound ? 10 : 8);
-  if (bound){
-    const mine = deviceId();
-    if (tag !== deviceTag(mine)) return {
-      ok: false, deviceMismatch: true, tier,
-      reason: 'الكود ده متسجل على جهاز تاني — كل كود بيفتح جهاز واحد بس. ابعت «رقم الجهاز» اللي ظاهر في شاشة التفعيل وهنبعتلك كود بديل.'
-    };
-    const expectBound = await checksum(payload, tier, mine);
-    if (sum !== expectBound) return { ok: false, reason: 'الكود مش صح — راجع اللي وصلك' };
-  } else {
-    const expect = await checksum(payload, tier);
-    if (sum !== expect) return { ok: false, reason: 'الكود مش صح — راجع اللي وصلك' };
-  }
-  const p = decodePayload(payload);
-  if (!p) return { ok: false, reason: 'الكود مش صح' };
-  // الكود صالح لترم واحد وبينتهي بانتهاء الترم (مش دايم ولا شهري)
-  const expiry = termEnd(p.term);
-  const left = daysLeftInTerm(p.term, d);
-  if (d > expiry) return {
-    ok: false, expired: true, tier, term: p.term, termLabel: termLabel(p.term),
-    reason: `الكود انتهى مع نهاية ${termLabel(p.term)} — جدّد الكود عشان تكمّل`
-  };
-  return {
-    ok: true, tier, term: p.term, termLabel: termLabel(p.term), serial: p.serial,
-    expires: localISO(expiry), daysLeft: left
-  };
+/** التحقق من إيصال السيرفر بالمفتاح العام (المفتاح الخاص مش موجود هنا خالص) */
+const PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'NCAT66JgQHTwMmOKO-v91RgX8eYdedZM5EudNCgLoDQ', y: 'c5phHjVm0fDPsgx6QyRdOSas35IMk7NFK0uji_MHHHw' };
+
+function b64urlToBytes(str){
+  const b = str.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b + '==='.slice((b.length + 3) % 4));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
-/** تحويل كود قديم لكود جديد ثابت (نفس الكود القديم → نفس الكود الجديد دايمًا) */
-export async function convertLegacyCode(oldCode){
-  const n = normalize(oldCode);
-  const mac = await hmac(LEGACY_ISSUER + '|' + n);
-  const serial = ((mac[0] << 12) | (mac[1] << 4) | (mac[2] >> 4)) & 0xFFFFF;
-  const term = currentTermIndex();
-  const payload = encodePayload({ term, days: daysSinceBase(), serial });
-  const tier = 'B';
-  const sum = await checksum(payload, tier);
-  return { code: `RSD2-${tier}-${payload.slice(0, 4)}-${payload.slice(4, 8)}-${sum}`, term, serial, tier };
+export async function verifyReceipt(receipt){
+  try {
+    const [dataPart, sigPart] = String(receipt || '').split('.');
+    if (!dataPart || !sigPart) return null;
+    const key = await crypto.subtle.importKey('jwk', PUBLIC_JWK, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64urlToBytes(sigPart), b64urlToBytes(dataPart));
+    if (!ok) return null;
+    return JSON.parse(new TextDecoder().decode(b64urlToBytes(dataPart)));
+  } catch { return null; }
 }
 
 /** حالة التفعيل الحالية */
@@ -224,44 +125,45 @@ export async function getActivation(){
   if (isDemoMode()) return { active: true, tier: 'S', demo: true, termLabel: 'وضع العرض', daysLeft: null, source: 'demo' };
   const s = await getSettings();
   if (!s.activation?.code) return { active: false };
-  // تفعيل بطلب من السيرفر: الإيصال متحقق منه وقت الاستلام، وهنا بنتأكد من الترم والجهاز
-  if (s.activation.source === 'order' || s.activation.source === 'bundle'){
-    const end = s.activation.payload?.end ? new Date(s.activation.payload.end) : null;
-    const sameDevice = !s.activation.device || s.activation.device === deviceId();
-    if (end && end > new Date() && sameDevice){
-      return { active: true, tier: s.activation.tier || 'B', term: s.activation.payload.term,
-        expires: s.activation.payload.end, daysLeft: Math.max(0, Math.ceil((end - new Date()) / 864e5)),
-        code: s.activation.code, source: s.activation.source, activatedAt: s.activation.activatedAt };
-    }
-    return { active: false, expired: !!end && end <= new Date(), deviceMismatch: !sameDevice };
+  const a = s.activation;
+  const end = a.payload?.end ? new Date(a.payload.end) : null;
+  const sameDevice = !a.device || a.device === deviceId();
+  if (end && end > new Date() && sameDevice){
+    return { active: true, tier: a.tier || 'B', term: a.payload.term,
+      termLabel: a.payload.term != null ? termLabel(a.payload.term) : '',
+      expires: a.payload.end, daysLeft: Math.max(0, Math.ceil((end - new Date()) / 864e5)),
+      code: a.code, source: a.source, activatedAt: a.activatedAt };
   }
-  const res = await verifyNewCode(s.activation.code);
-  return { active: !!res.ok, ...res, code: s.activation.code, source: s.activation.source, activatedAt: s.activation.activatedAt };
+  return { active: false, expired: !!end && end <= new Date(), deviceMismatch: !sameDevice, tier: a.tier, code: a.code };
 }
 
 /**
- * تفعيل بكود (جديد أو قديم).
- * الكود القديم بيتقبل لو شكله صح، ويتحول لكود جديد بيتحفظ على الجهاز.
+ * التفعيل: السيرفر هو اللي بيتحقق من الكود ويرجّع إيصال موقّع، والتطبيق بيتحقق من الإيصال بالمفتاح العام.
+ * محتاج نت مرة واحدة للتفعيل.
  */
 export async function activate(rawCode){
   const n = normalize(rawCode);
   if (!n) return { ok: false, reason: 'اكتب الكود' };
-
-  if (looksNew(n)) {
-    const res = await verifyNewCode(n);
-    if (!res.ok) return res;
-    await saveSettings({ activation: { code: formatCode(n), tier: res.tier, source: 'new', device: deviceId(), activatedAt: new Date().toISOString() } });
-    return res;
+  let res, data;
+  try {
+    res = await fetch(WORKER_URL + '/api/activate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: n, device: deviceId() })
+    });
+    data = await res.json().catch(() => ({}));
+  } catch {
+    return { ok: false, offline: true, reason: 'التفعيل محتاج إنترنت مرة واحدة — وصّل النت وجرّب تاني.' };
   }
-
-  if (looksLegacy(n)) {
-    const { code } = await convertLegacyCode(n);
-    const res = await verifyNewCode(code);
-    await saveSettings({ activation: { code, tier: 'B', source: 'legacy', legacyCode: n, device: deviceId(), activatedAt: new Date().toISOString() } });
-    return { ...res, convertedFrom: n };
-  }
-
-  return { ok: false, reason: 'الكود مش بصيغة رصد (RSD2-B-XXXX-XXXX-XX) ولا القديمة (RSD-XXXX-XXXX)' };
+  if (!res.ok || data.ok === false) return { ok: false, reason: data.error || 'الكود مش مقبول — راجع صاحب البرنامج' };
+  const payload = await verifyReceipt(data.receipt);
+  if (!payload || payload.dev !== deviceId())
+    return { ok: false, reason: 'الإيصال مش متحقق منه — جرّب تاني أو كلّم صاحب البرنامج' };
+  await saveSettings({ activation: {
+    code: data.code, tier: data.tier, source: 'server', device: deviceId(),
+    activatedAt: new Date().toISOString(), payload: { term: data.term, end: data.end }
+  } });
+  return { ok: true, tier: data.tier, term: data.term, termLabel: termLabel(data.term), expires: data.end,
+    daysLeft: Math.max(0, Math.ceil((new Date(data.end) - new Date()) / 864e5)) };
 }
 
 export async function deactivate(){

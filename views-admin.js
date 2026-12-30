@@ -1,6 +1,6 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub, adminChats, adminChat, adminSendMessage } from './cloud.js';
-import { mintCode, currentTermIndex, termLabel } from './activation.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub, adminChats, adminChat, adminSendMessage, adminMint } from './cloud.js';
+import { currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
 import { icon } from './icons.js';
@@ -329,7 +329,9 @@ export async function renderAdminView(root){
       const phone = pane.querySelector('#m-phone').value.replace(/\D/g, '');
       const device = pane.querySelector('#m-device').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!device) toast('من غير رقم الجهاز الكود هيفتح أي جهاز', 'err');
-      const code = await mintCode({ term: currentTermIndex(), tier, device });
+      // الكود بيتولد على السيرفر (المفتاح الخاص هناك) — مش في المتصفح
+      const minted = await adminMint(settings, key, { tier, name, phone, device });
+      const code = minted.code;
       saved.push({ code, tier, name, phone, device, termLabel: `${(PRICES[tier] || {}).name || ''} · ${termLabel(currentTermIndex())}`, at: Date.now() });
       localStorage.setItem('rased-minted', JSON.stringify(saved.slice(-500)));
       pane.querySelector('#m-out').innerHTML = `<div class="card"><div style="direction:ltr;text-align:left;font-family:var(--font-head)">${escapeHtml(code)}</div>

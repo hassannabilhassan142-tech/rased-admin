@@ -1,6 +1,6 @@
 // importer.js — استيراد بيانات التطبيق القديم وأكواده، بدون فقدان وبتكرار آمن
 import { db, getSettings, saveSettings } from './db.js';
-import { convertLegacyCode, normalize } from './activation.js';
+import { normalize } from './activation.js';
 import { todayISO } from './util.js';
 
 const WKNAME = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
@@ -193,7 +193,9 @@ export async function importLegacyCodesCsv(text){
   const out = [];
   for (const r of rows) {
     if (existing.has(r.old)) { already++; out.push(existing.get(r.old)); continue; }
-    const { code, term } = await convertLegacyCode(r.old);
+    // الأكواد القديمة اتلغت على السيرفر — مفيش تحويل محلي
+    throw new Error('الأكواد القديمة مابقاش ليها تحويل — صاحب البرنامج هو اللي يصدر أكواد جديدة من لوحة الإدارة');
+    const code = '', term = 0;
     const rec = { old: r.old, new: code, term, date: r.date, status: r.status, convertedAt: new Date().toISOString() };
     out.push(rec);
     created++;
