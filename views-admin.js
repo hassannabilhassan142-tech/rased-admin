@@ -367,7 +367,14 @@ export async function renderAdminView(root){
         <div class="field"><label for="m-name">اسم المعلم</label><input id="m-name" class="input"></div>
         <div class="field"><label for="m-phone">رقمه</label><input id="m-phone" class="input" dir="ltr" inputmode="tel" maxlength="11" placeholder="01xxxxxxxxx"></div>
         <div class="field"><label for="m-device">رقم جهازه</label><input id="m-device" class="input" dir="ltr" maxlength="12" placeholder="من شاشة التفعيل عنده"></div>
+        <div class="card" style="margin:10px 0;background:#FBF3E2;border-color:#EFD9AE">
+          <div class="small" style="font-weight:700;margin-bottom:8px">ترحيل مشترك قديم</div>
+          <div class="field"><label for="m-oldcode">كوده القديم (اختياري)</label><input id="m-oldcode" class="input" dir="ltr" placeholder="RSD-XXXX-XXXX-XXXX"></div>
+          <div class="field"><label for="m-termend">تاريخ نهاية اشتراكه القديم</label><input id="m-termend" class="input" type="date"></div>
+          <p class="tiny muted">بيتسجل مع الكود الجديد في قايمة الترحيل، وتقدر تصدّرها CSV.</p>
+        </div>
         <button class="btn primary block" id="m-go">ولّد كود</button>
+        <button class="btn ghost block" id="m-csv" style="margin-top:8px">صدّر قايمة الترحيل (CSV)</button>
         <div id="m-out" style="margin-top:10px"></div>
       </div>
       <div class="field" style="margin-top:12px"><label for="m-search">دوّر بالاسم أو الرقم أو الجهاز</label><input id="m-search" class="input"></div>
@@ -380,10 +387,20 @@ export async function renderAdminView(root){
       listEl.innerHTML = rows.slice(0, 50).map(c => `<div class="card" style="margin-bottom:8px">
         <div style="direction:ltr;text-align:left;font-family:var(--font-head)">${escapeHtml(c.code)}</div>
         <div class="small muted">${escapeHtml(c.name || 'بدون اسم')}${c.phone ? ' · ' + escapeHtml(c.phone) : ''}${c.device ? ' · جهاز ' + escapeHtml(c.device) : ' · بدون رقم جهاز'}</div>
-        <div class="tiny muted">${escapeHtml(c.termLabel || '')}</div></div>`).join('') || '<p class="small muted">مفيش نتائج.</p>';
+        <div class="tiny muted">${escapeHtml(c.termLabel || '')}${c.migrated ? ' · ترحيل' : ''}${c.oldCode ? ' · قديم ' + escapeHtml(c.oldCode) : ''}${c.termEnd ? ' · نهاية ' + escapeHtml(c.termEnd) : ''}</div></div>`).join('') || '<p class="small muted">مفيش نتائج.</p>';
     };
     drawList();
     pane.querySelector('#m-search').addEventListener('input', e => drawList(e.target.value));
+    pane.querySelector('#m-csv').addEventListener('click', () => {
+      const rows = saved.filter(c => c.migrated);
+      if (!rows.length) { toast('مفيش مشتركين مرحّلين لسه', 'err'); return; }
+      const head = 'code,tier,name,phone,device,old_code,old_term_end,created_at';
+      const csv = [head, ...rows.map(c => [c.code, c.tier, (c.name || '').replace(/,/g, ' '), c.phone || '', c.device || '', c.oldCode || '', c.termEnd || '', new Date(c.at).toISOString()].join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'migration-list.csv'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    });
     pane.querySelector('#m-go').addEventListener('click', async () => {
       const tier = pane.querySelector('#m-tier').value;
       const name = pane.querySelector('#m-name').value.trim();
@@ -391,9 +408,11 @@ export async function renderAdminView(root){
       const device = pane.querySelector('#m-device').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!device) toast('من غير رقم الجهاز الكود هيفتح أي جهاز', 'err');
       // الكود بيتولد على السيرفر (المفتاح الخاص هناك) — مش في المتصفح
-      const minted = await adminMint(settings, key, { tier, name, phone, device });
+      const oldCode = (pane.querySelector('#m-oldcode')?.value || '').trim().toUpperCase();
+      const termEnd = (pane.querySelector('#m-termend')?.value || '').trim();
+      const minted = await adminMint(settings, key, { tier, name, phone, device, end: termEnd || undefined });
       const code = minted.code;
-      saved.push({ code, tier, name, phone, device, termLabel: `${(PRICES[tier] || {}).name || ''} · ${termLabel(currentTermIndex())}`, at: Date.now() });
+      saved.push({ code, tier, name, phone, device, oldCode, termEnd, migrated: !!(oldCode || termEnd), termLabel: `${(PRICES[tier] || {}).name || ''} · ${termLabel(currentTermIndex())}`, at: Date.now() });
       localStorage.setItem('rased-minted', JSON.stringify(saved.slice(-500)));
       pane.querySelector('#m-out').innerHTML = `<div class="card"><div style="direction:ltr;text-align:left;font-family:var(--font-head)">${escapeHtml(code)}</div>
         <div class="small muted">${escapeHtml(name || 'بدون اسم')}${phone ? ' · ' + phone : ''}${device ? ' · جهاز ' + device : ''}</div></div>`;
