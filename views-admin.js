@@ -85,6 +85,23 @@ export async function renderAdminView(root){
     } catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
   }
 
+  async function drawLeads(){
+    pane.innerHTML = '<p class="small muted">بيحمّل…</p>';
+    try {
+      const { leads } = await adminLeads(settings, key);
+      if (!leads || !leads.length){ pane.innerHTML = '<p class="small muted">مفيش عملاء محتملين لسه.</p>'; return; }
+      const waLink = l => 'https://wa.me/2' + String(l.phone || '').replace(/^0/, '') + '?text=' + encodeURIComponent('أهلاً ' + (l.name || '') + '، معاك رصد برو. تحب أشرحلك الباقات؟');
+      pane.innerHTML = leads.map(l => `
+        <div class="card" style="margin-bottom:10px">
+          <div class="row between"><b>${escapeHtml(l.name)}</b>
+            <span class="badge info">${escapeHtml(String(l.created_at || '').slice(0, 16).replace('T', ' '))}</span></div>
+          <div class="small muted">${escapeHtml(l.phone)}${l.device ? ' · جهاز ' + escapeHtml(l.device) : ''}</div>
+          ${l.tier ? `<div class="tiny muted">الباقة اللي اختارها: ${escapeHtml((PRICES[l.tier] || {}).name || l.tier)}</div>` : ''}
+          <a class="btn sm" style="margin-top:8px" href="${waLink(l)}" target="_blank" rel="noopener">كلّمه على واتساب</a>
+        </div>`).join('');
+    } catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
+  }
+
   function drawCodes(){
     const saved = JSON.parse(localStorage.getItem('rased-minted') || '[]');
     pane.innerHTML = `
