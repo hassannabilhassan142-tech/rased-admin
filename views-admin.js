@@ -1,5 +1,5 @@
 // views-admin.js — تبويبات الإدارة: الطلبات + الباقات + توليد الأكواد
-import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub } from './cloud.js';
+import { adminList, adminActivate, adminBundles, adminActivateBundle, adminLeads, adminActivity, adminEvents, adminSub, adminChats, adminChat, adminSendMessage } from './cloud.js';
 import { mintCode, currentTermIndex, termLabel } from './activation.js';
 import { PRICES, priceLabel } from './pricing.js';
 import { escapeHtml, toast } from './util.js';
@@ -24,6 +24,7 @@ export async function renderAdminView(root){
         <button class="btn sm" data-tab="bundles" aria-pressed="false">الباقات</button>
         <button class="btn sm" data-tab="leads" aria-pressed="false">العملاء المحتملون</button>
         <button class="btn sm" data-tab="activity" aria-pressed="false">النشاط المباشر</button>
+        <button class="btn sm" data-tab="chat" aria-pressed="false">المحادثات</button>
         <button class="btn sm" data-tab="codes" aria-pressed="false">توليد الأكواد</button>
       </div>
       <div id="adm-pane" style="margin-top:12px"></div>
@@ -46,6 +47,7 @@ export async function renderAdminView(root){
     if (tab === 'bundles') return drawBundles();
     if (tab === 'leads') return drawLeads();
     if (tab === 'activity') return drawActivity();
+    if (tab === 'chat') return drawChats();
     return drawCodes();
   }
 
@@ -228,6 +230,71 @@ export async function renderAdminView(root){
       } catch (e){ box.innerHTML = `<p class="tiny" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; }
     }));
     activityTimer = setInterval(() => { if (tab === 'activity') drawActivity(); }, 20000);
+  }
+
+  let chatDevice = '';
+  let chatTimer = null;
+
+  async function drawChats(){
+    if (chatTimer){ clearInterval(chatTimer); chatTimer = null; }
+    if (chatDevice) return drawThread(chatDevice);
+    pane.innerHTML = '<p class="small muted">بيحمّل…</p>';
+    let chats = [];
+    try { chats = (await adminChats(settings, key)).chats || []; }
+    catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; return; }
+    if (!chats.length){ pane.innerHTML = '<p class="small muted">مفيش محادثات لسه — أول ما حد يبعتلك رسالة هتظهر هنا.</p>'; return; }
+    pane.innerHTML = `
+      <div class="field"><label for="chat-search">دوّر بالاسم أو الرقم أو الجهاز</label><input id="chat-search" class="input"></div>
+      <div id="chat-list">${chats.map(c => `
+        <div class="card" style="margin-bottom:10px" data-open="${escapeHtml(c.device)}">
+          <div class="row between"><b>${escapeHtml(c.name || 'بدون اسم')}</b>
+            ${Number(c.unread) ? `<span class="badge err">${c.unread} جديد</span>` : ''}</div>
+          <div class="small muted">${escapeHtml(c.phone || '—')} · جهاز ${escapeHtml(c.device)}</div>
+          <div class="small" style="margin-top:4px">${escapeHtml(String(c.last_body || '').slice(0, 80))}</div>
+          <div class="tiny muted">${escapeHtml(String(c.last_at || '').slice(0, 16).replace('T', ' '))}</div>
+        </div>`).join('')}</div>`;
+    pane.querySelector('#chat-search').addEventListener('input', e => {
+      const q = e.target.value.trim();
+      pane.querySelectorAll('[data-open]').forEach(card => {
+        card.hidden = q && !card.textContent.includes(q);
+      });
+    });
+    pane.querySelectorAll('[data-open]').forEach(card => card.addEventListener('click', () => { chatDevice = card.dataset.open; drawThread(chatDevice); }));
+  }
+
+  async function drawThread(device){
+    let msgs = [];
+    try { msgs = (await adminChat(settings, key, device)).messages || []; }
+    catch (e){ pane.innerHTML = `<p class="small" style="color:var(--err)">${escapeHtml(String(e.message || e))}</p>`; return; }
+    pane.innerHTML = `
+      <div class="row between" style="margin-bottom:8px">
+        <button class="btn sm" id="chat-back">‹ المحادثات</button>
+        <span class="tiny muted">جهاز ${escapeHtml(device)}</span>
+      </div>
+      <div class="card" style="min-height:220px">
+        ${msgs.length ? msgs.map(m => {
+          const mine = m.from_role === 'admin';
+          return `<div style="margin:8px 0;display:flex;justify-content:${mine ? 'flex-end' : 'flex-start'}">
+            <div style="max-width:82%;background:${mine ? 'var(--teal-100)' : 'var(--bg)'};border-radius:14px;padding:8px 12px">
+              <div class="small">${escapeHtml(m.body)}</div>
+              <div class="tiny muted" style="margin-top:4px">${escapeHtml(String(m.created_at).slice(11, 16))}${mine ? (m.read_at ? ' · اتقرأت' : ' · وصلت') : ''}</div>
+            </div></div>`;
+        }).join('') : '<p class="small muted">مفيش رسايل في المحادثة دي.</p>'}
+      </div>
+      <div class="card" style="margin-top:10px">
+        <div class="field"><label for="chat-in">ردك</label><textarea id="chat-in" class="input" rows="3"></textarea></div>
+        <button class="btn primary block" id="chat-send">ابعت</button>
+      </div>`;
+    pane.querySelector('#chat-back').addEventListener('click', () => { chatDevice = ''; drawChats(); });
+    pane.querySelector('#chat-send').addEventListener('click', async () => {
+      const ta = pane.querySelector('#chat-in');
+      const body = ta.value.trim();
+      if (!body) return;
+      ta.value = '';
+      try { await adminSendMessage(settings, key, device, body); drawThread(device); }
+      catch (e){ toast(String(e.message || e), 'err'); }
+    });
+    chatTimer = setInterval(() => { if (tab === 'chat' && chatDevice === device) drawThread(device); }, 30000);
   }
 
   function drawCodes(){

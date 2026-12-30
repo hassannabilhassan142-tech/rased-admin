@@ -121,3 +121,13 @@ export async function adminEvents(settings, key, device){
 export async function adminSub(settings, key, payload){
   return call(settings, '/api/admin/sub', { method: 'POST', key, body: payload });
 }
+
+export async function adminChats(settings, key){
+  return call(settings, '/api/admin/chats', { key });
+}
+export async function adminChat(settings, key, device){
+  return call(settings, '/api/admin/chat?device=' + encodeURIComponent(device), { key });
+}
+export async function adminSendMessage(settings, key, device, body){
+  return call(settings, '/api/admin/message', { method: 'POST', key, body: { device, body } });
+}

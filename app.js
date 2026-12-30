@@ -17,6 +17,7 @@ import { renderAdsAdmin } from './views-ads.js';
 import { renderPayView } from './views-pay.js';
 import { renderVideoView, maybeShowVideoPrompt } from './views-video.js';
 import { renderManagerView } from './views-manager.js';
+import { renderMessagesView, refreshUnreadBadge } from './views-messages.js';
 import { track, setContext, startTelemetry } from './telemetry.js';
 import { renderAdminView } from './views-admin.js';
 import { adFor, adHtml, bindAdEvents, trackView } from './ads.js';
@@ -84,6 +85,7 @@ async function route(){
     if (seg === 'assistant') return guard('assistant', '#/more', async () => renderAssistantView(app));
     if (seg === 'ads-admin') return guard('ads', '#/more', async () => renderAdsAdmin(app));
     if (seg === 'parent' && a) return wrap(async () => renderParentView(app, a));
+    if (seg === 'messages') return wrap(async () => renderMessagesView(app));
     if (seg === 'more') return renderMore();
     if (seg === 'settings') return renderSettings();
     if (seg === 'backup') return guard('backup', '#/more', async () => renderBackup());
@@ -700,6 +702,7 @@ async function boot(){
       classes: classes.length, students: students.length, grades: grades.length
     });
     track('app_open');
+    refreshUnreadBadge().catch(() => {});
   })().catch(() => {});
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
     if (state.settings.theme === 'auto') applyTheme('auto');
