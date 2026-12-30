@@ -1,9 +1,10 @@
 // views-activation.js — تفعيل رصد برو + أداة توليد الأكواد لصاحب التطبيق
 import { activate, getActivation, deactivate, termLabel, currentTermIndex, deviceId } from './activation.js';
-import { PRICES, priceLabel, tierInfo } from './pricing.js';
+import { PRICES, priceLabel, tierInfo, SCHOOL_BUNDLES, SCHOOL_PER_CLASS } from './pricing.js';
 import { escapeHtml, toast, modal, confirmDialog } from './util.js';
 import { state } from './store.js';
 import { getSettings, saveSettings } from './db.js';
+import { icon } from './icons.js';
 
 export async function renderActivationView(root){
   const a = await getActivation();
@@ -29,13 +30,29 @@ export async function renderActivationView(root){
       <div class="card">
         <h3 style="margin-bottom:8px">المستويات</h3>
         <div class="list">
-          ${Object.values(PRICES).map(t => `<div class="item" style="${a.active && a.tier === t.code ? 'border-color:var(--ok)' : ''}">
+          ${['B', 'P', 'BP5', 'BP10'].map(code => PRICES[code]).filter(Boolean).map(t => `<div class="item" style="${a.active && a.tier === t.code ? 'border-color:var(--ok)' : ''}">
             <div class="avatar">${escapeHtml(t.name.slice(0,2))}</div>
             <div class="meta"><div class="t">${escapeHtml(t.name)} — ${escapeHtml(priceLabel(t.code))}</div>
               <div class="s">${escapeHtml(t.note)}</div></div>
             ${a.active && a.tier === t.code ? '<span class="badge ok">مفعّل</span>' : ''}
           </div>`).join('')}
         </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:4px">باقات المدرسة</h3>
+        <p class="tiny muted" style="margin-bottom:10px">باقة واحدة للمدرسة كلها: كود لكل معلم + تقارير المدير (نظرة عامة، كل فصل، كل معلم، الغياب المجمّع، طباعة PDF).</p>
+        <div class="list">
+          ${SCHOOL_BUNDLES.map(b => `<div class="item">
+            <div class="avatar">${icon('school', 20)}</div>
+            <div class="meta">
+              <div class="t">مدرسة — حتى ${b.classes} فصل</div>
+              <div class="s">${b.price} جنيه/الترم · شاملة تقارير المدير</div>
+            </div>
+            <button class="btn sm primary" data-nav="#/pay?school=${b.code}">اطلب</button>
+          </div>`).join('')}
+        </div>
+        <p class="tiny muted" style="margin-top:10px">أكتر من ٤٠ فصل: ${SCHOOL_PER_CLASS} جنيه للفصل في الترم — اطلبها من صفحة الدفع.</p>
       </div>
 
 
