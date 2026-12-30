@@ -1,9 +1,9 @@
 // register-official.js — السجل الرسمي زي برنامج رصد القديم (v581) بالحرف.
 // ابتدائي: ١٣ صفحة — غلاف، ٥ صفحات درجات (٤ أسابيع في الصفحة)، ٥ صفحات غياب، غياب كل يوم، محضر غلق.
 // إعدادي: ١٤ صفحة — غلاف، محضر فتح، (غياب + درجات) × ٥، غياب كل يوم، محضر غلق.
-import { planFor } from './defaults.js?v=163';
-import { sortStudents } from './calc.js?v=163';
-import { escapeHtml, fmt } from './util.js?v=163';
+import { planFor } from './defaults.js?v=168';
+import { sortStudents } from './calc.js?v=168';
+import { escapeHtml, fmt } from './util.js?v=168';
 
 const AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 const ar = n => String(n === null || n === undefined ? '' : n).replace(/[0-9]/g, d => AR[+d]);
@@ -79,6 +79,8 @@ function pageFoot({ settings, cls, n, total, prep }){
 /** «غ» في خلية درجة = صفر محسوب (زي البرنامج القديم)، والخلية الفاضية مش محسوبة */
 /** درجة كل اختبار شهري — رقم واحد بيقرأه الرأس والحساب */
 const EXAM_MAX = 15;
+/** درجة الشهر من «ظبط المتوسطات» — الافتراضي ١٥ زي القديم */
+const exMax = prep => Number(prep && prep.rules && prep.rules.examMax) || 15;
 
 function isGh(v){ const t = String(v === null || v === undefined ? '' : v).trim(); return t === 'غ' || t === 'غ.'; }
 /** تقريب لصحيح (half-up) — البرنامج القديم بيقرّب كل متوسط لصحيح قبل الجمع */
@@ -86,7 +88,7 @@ function r0(x){ return x === null || x === undefined || !Number.isFinite(x) ? nu
 /** تقريب لنصفيين (half-up) قبل الجمع */
 function r2(x){ return x === null || x === undefined || !Number.isFinite(x) ? null : Math.floor(x * 100 + 0.5) / 100; }
 
-function prepare({ cls, students, assessments, grades, attendance }){
+function prepare({ cls, students, assessments, grades, attendance, rules: rulesIn }){
   const plan = planFor(cls.stage);
   const sts = sortStudents(students || []);
   const comps = plan.comps || [];
@@ -120,7 +122,8 @@ function prepare({ cls, students, assessments, grades, attendance }){
     return Number.isFinite(n) ? n : null;
   };
   const att = (attendance || []).filter(r => r.date);
-  return { plan, sts, comps, perTerm, byWeek, weekDates, exams, val, raw, att };
+  const rules = Object.assign({ evalWeeks: 'recorded', otherWeeks: 'recorded', exams: 'avg', examMax: 15 }, rulesIn || {});
+  return { plan, sts, comps, perTerm, byWeek, weekDates, exams, val, raw, att, rules };
 }
 
 function weekLabel(w, date){
@@ -147,7 +150,7 @@ function weekCells(prep, st, w){
 }
 
 function compAvg(prep, sid, key){
-  const { comps, byWeek, val, perTerm } = prep;
+  const { comps, byWeek, val, perTerm, rules } = prep;
   let sum = 0, n = 0;
   for (let w = 1; w <= perTerm; w++){
     const a = (byWeek.get(w) || new Map()).get(key);
@@ -155,7 +158,11 @@ function compAvg(prep, sid, key){
     const v = val(sid, a.id);
     if (v !== null){ sum += v; n++; }
   }
-  return n ? r0(sum / n) : null;
+  if (!n) return null;
+  // «ظبط المتوسطات» زي البرنامج القديم: التقييم على ١٢ أسبوع، والباقي على ١٦، أو على الأسابيع المسجّلة
+  const isEval = String(key) === 'act';
+  const nominal = isEval ? (rules.evalWeeks === 'nominal' ? 12 : 0) : (rules.otherWeeks === 'nominal' ? 16 : 0);
+  return r0(sum / (nominal || n));
 }
 
 function weekTotalAvg(prep, sid){
@@ -187,7 +194,7 @@ function gradeSheet(ctx){
       <th rowspan="3" class="rg-no">م</th>
       <th rowspan="3" class="rg-nm">الأسماء</th>
       ${weeks.map(w => `<th colspan="${compCols}">${weekLabel(w, weekDates.get(w))}</th>`).join('')}
-      ${isLast ? `<th colspan="${compCols}">متوسط الفصل الدراسي الأول</th><th colspan="3">الاختبارات</th><th rowspan="3" class="rg-vcol">درجة الفصل الدراسي الأول<div class="rg-mx">${ar((plan.weekMax || 25) + EXAM_MAX)}</div></th><th rowspan="3" class="rg-vcol">الإجمالي<div class="rg-mx">${ar((plan.weekMax || 25) + EXAM_MAX)}</div></th>` : ''}
+      ${isLast ? `<th colspan="${compCols}">متوسط الفصل الدراسي الأول</th><th colspan="3">الاختبارات</th><th rowspan="3" class="rg-vcol">درجة الفصل الدراسي الأول<div class="rg-mx">${ar((plan.weekMax || 25) + exMax(prep))}</div></th><th rowspan="3" class="rg-vcol">الإجمالي<div class="rg-mx">${ar((plan.weekMax || 25) + exMax(prep))}</div></th>` : ''}
     </tr>`;
   const head2 = `<tr>
       ${weeks.map(() => comps.map(c => `<th class="rg-c">${V(c.title)}</th>`).join('') + `<th class="rg-c rg-sum">المجموع</th>`).join('')}
@@ -195,7 +202,7 @@ function gradeSheet(ctx){
     </tr>`;
   const head3 = `<tr>
       ${weeks.map(() => comps.map(c => `<th class="rg-mx">${ar(c.max)}</th>`).join('') + `<th class="rg-mx rg-sum">${ar(plan.weekMax)}</th>`).join('')}
-      ${isLast ? comps.map(c => `<th class="rg-mx">${ar(c.max)}</th>`).join('') + `<th class="rg-mx rg-sum">${ar(plan.weekMax)}</th><th class="rg-mx">${ar(EXAM_MAX)}</th><th class="rg-mx">${ar(EXAM_MAX)}</th><th class="rg-mx rg-sum">${ar(EXAM_MAX * 2)}</th>` : ''}
+      ${isLast ? comps.map(c => `<th class="rg-mx">${ar(c.max)}</th>`).join('') + `<th class="rg-mx rg-sum">${ar(plan.weekMax)}</th><th class="rg-mx">${ar(exMax(prep))}</th><th class="rg-mx">${ar(exMax(prep))}</th><th class="rg-mx rg-sum">${ar(exMax(prep) * 2)}</th>` : ''}
     </tr>`;
 
   const rows = sts.map((st, i) => {
@@ -206,7 +213,10 @@ function gradeSheet(ctx){
       const workAvg = anyAvg ? parts.reduce((s, p) => s + (p || 0), 0) : null;
       const e1 = exams[0] ? val(st.id, exams[0].id) : null;
       const e2 = exams[1] ? val(st.id, exams[1].id) : null;
-      const examAvg = (e1 === null && e2 === null) ? null : r0(((e1 || 0) + (e2 || 0)) / ((e1 !== null && e2 !== null) ? 2 : 1));
+      const sumExams = (e1 || 0) + (e2 || 0);
+      const bothExams = e1 !== null && e2 !== null;
+      const examAvg = (e1 === null && e2 === null) ? null
+        : (prep.rules.exams === 'sum' ? r0(sumExams) : r0(sumExams / (bothExams ? 2 : 1)));
       const semGrade = (workAvg === null && examAvg === null) ? null : (workAvg || 0) + (examAvg || 0);
       tail = parts.map(p => `<td>${p === null ? '' : num2(p)}</td>`).join('')
         + `<td class="rg-sum">${workAvg === null ? '' : num2(workAvg)}</td>`
@@ -310,7 +320,7 @@ function prepFinalGradeSheet(ctx){
       <th colspan="${compCols}">متوسط الفصل الدراسي الأول</th>
       <th colspan="3">الاختبارات</th>
       <th rowspan="3" class="rg-vcol">درجة الفصل الدراسي الأول<div class="rg-mx">${ar(plan.weekMax)}</div></th>
-      <th rowspan="3" class="rg-vcol">اجمالى درجات العام الدراسى<div class="rg-mx">${ar((plan.weekMax || 40) + EXAM_MAX * 2)}</div></th>
+      <th rowspan="3" class="rg-vcol">اجمالى درجات العام الدراسى<div class="rg-mx">${ar((plan.weekMax || 40) + exMax(prep) * 2)}</div></th>
     </tr>`;
   const head2 = `<tr>
       ${weeks.map(() => comps.map(c => `<th class="rg-c">${V(c.title)}</th>`).join('') + `<th class="rg-c rg-sum">المجموع</th>`).join('')}
@@ -320,7 +330,7 @@ function prepFinalGradeSheet(ctx){
   const head3 = `<tr>
       ${weeks.map(() => comps.map(c => `<th class="rg-mx">${ar(c.max)}</th>`).join('') + `<th class="rg-mx rg-sum">${ar(plan.weekMax)}</th>`).join('')}
       ${comps.map(c => `<th class="rg-mx">${ar(c.max)}</th>`).join('')}<th class="rg-mx rg-sum">${ar(plan.weekMax)}</th>
-      <th class="rg-mx">${ar(EXAM_MAX)}</th><th class="rg-mx">${ar(EXAM_MAX)}</th><th class="rg-mx rg-sum">${ar(EXAM_MAX * 2)}</th>
+      <th class="rg-mx">${ar(exMax(prep))}</th><th class="rg-mx">${ar(exMax(prep))}</th><th class="rg-mx rg-sum">${ar(exMax(prep) * 2)}</th>
     </tr>`;
   const rows = sts.map((st, i) => {
     const avgs = comps.map(c => compAvg(prep, st.id, c.key));
@@ -499,7 +509,7 @@ function closeRecord({ settings, cls, prep, n, total, kind }){
 
 /** السجل الرسمي كامل */
 export function buildOfficialRegisterHtml(data){
-  const prep = prepare(data);
+  const prep = prepare({ ...data, rules: (data.settings && data.settings.rules) || {} });
   const kind = kindOf(data.cls.stage || data.settings.stage);
   const groups = [];
   for (let g = 0; g < 5; g++) groups.push({ from: g * 4 + 1, to: Math.min(g * 4 + 4, prep.perTerm) });

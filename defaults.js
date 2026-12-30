@@ -1,7 +1,7 @@
 // defaults.js — أعمدة الرصد حسب سجل الوزارة الرسمي (ابتدائي/إعدادي) والموديل القديم (ثانوي)
 // ابتدائي: ٢٠ أسبوع في الترم × ٤ مكوّنات (شفوي ٥ + المهام ٥ + الأنشطة ١٠ + الواجب والسلوك ٥ = ٢٥) + اختبارين ١٥/١٥
 // إعدادي:  ٢٠ أسبوع في الترم × ٣ مكوّنات (تحريري ٢٠ + الأنشطة ١٠ + الواجب والسلوك ١٠ = ٤٠) + اختبارين ١٥/١٥
-import { db } from './db.js?v=163';
+import { db } from './db.js?v=168';
 
 const WKNAME = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر',
   'الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر',
@@ -19,10 +19,11 @@ export const COMPONENTS = {
     { key: 'act',   title: 'تقييم أسبوعي',      max: 10 },
     { key: 'hw',    title: 'المواظبة والسلوك',  max: 5 }
   ],
+  // أسماء الإعدادي زي ورقة السجل في البرنامج القديم بالحرف (PMAX=[20,10,10])
   'إعدادي': [
-    { key: 'written', title: 'تقييم',   max: 20 },
-    { key: 'act',     title: 'واجب',    max: 10 },
-    { key: 'hw',      title: 'مواظبة',  max: 10 }
+    { key: 'written', title: 'تقييم أسبوعى',        max: 20 },
+    { key: 'act',     title: 'كراس الواجب',          max: 10 },
+    { key: 'hw',      title: 'المواظبة و السلوك',    max: 10 }
   ]
 };
 
@@ -56,6 +57,8 @@ export function planText(stage){
 export function weekGroups(stage){
   const p = planFor(stage);
   if (!p.groups) return [];
+  // تقسيم البرنامج القديم بالحرف: BLOCKS=[[1,5],[6,10],[11,15],[16,18]]
+  if (p.official) return [{ n: 1, from: 1, to: 5 }, { n: 2, from: 6, to: 10 }, { n: 3, from: 11, to: 15 }, { n: 4, from: 16, to: 18 }];
   const out = [];
   for (let g = 0; g < p.groups; g++) out.push({ n: g + 1, from: g * 4 + 1, to: g * 4 + 4 });
   return out;
@@ -107,7 +110,7 @@ export function buildDefaultColumns({ classId, stage, term = 'الترم الأ�
           max: c.max,
           comp: c.key,
           week: w,
-          block: Math.floor((w - 1) / 4) + 1,
+          block: w <= 5 ? 1 : w <= 10 ? 2 : w <= 15 ? 3 : 4,
           date: iso(d),
           kind: single ? 'أسبوعي' : 'مكوّن',
           term: tm,
