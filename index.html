@@ -4,38 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>لوحة إدارة رصد برو</title>
-<meta name="robots" content="noindex, nofollow">
-<style>
-  :root{--teal-700:#0E5566;--teal-100:#E6F1F3;--ink:#16242A;--ink2:#5A6B72;--line:#DDE6E8;--surface:#fff;--bg:#F4F8F9;--ok:#17794C;--ok-soft:#E4F5EC;--warn:#8A6100;--warn-soft:#FDF3DC;--err:#B3261E;--r:16px;--tap:44px}
-  *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);direction:rtl}
-  .field{margin-bottom:10px}
-  .field label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
-  .input{width:100%;min-height:var(--tap);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:15px;background:#fff}
-  .btn{min-height:var(--tap);border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;padding:0 14px;cursor:pointer;font-size:15px}
-  .btn.primary{background:var(--teal-700);color:#fff;border-color:var(--teal-700)}
-  .btn.ghost{background:transparent}
-  .btn.block{display:block;width:100%;margin-top:8px}
-  .btn.sm{min-height:36px;font-size:14px;padding:0 10px;margin-top:8px}
-  .s{font-size:13px;color:var(--ink2)}
-  .tiny{font-size:12px}
-  body{background:var(--bg)}
-  .admin-wrap{max-width:760px;margin:0 auto;padding:18px 14px 60px}
-  .adm-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-  .adm-head h1{font-family:var(--font-head);font-size:22px;margin:0}
-  .tabs{display:flex;gap:8px;margin:12px 0}
-  .tabs button{flex:1;min-height:var(--tap);border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:600;cursor:pointer}
-  .tabs button[aria-pressed="true"]{background:var(--teal-700);color:#fff;border-color:var(--teal-700)}
-  .row-item{border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px;background:var(--surface)}
-  .row-item .t{font-weight:700}
-  .row-item .s{font-size:13px;color:var(--ink2)}
-  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--teal-100);color:var(--teal-700);font-weight:700}
-  .pill.ok{background:var(--ok-soft);color:var(--ok)}
-  .pill.warn{background:var(--warn-soft);color:var(--warn)}
-</style>
+<meta name="description" content="رصد برو: تطبيق لمتابعة درجات الطلاب وغيابهم، يشتغل بدون إنترنت، يطبع سجل A4، ويصدّر إكسل بمعادلات حقيقية.">
+<meta name="theme-color" content="#0E5566">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رصد برو">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="admin-wrap" id="root"></div>
-<script type="module" src="admin.js"></script>
+<div id="boot" class="boot" aria-live="polite">
+  <div class="boot-mark" aria-hidden="true">
+    <svg viewBox="0 0 512 512" width="88" height="88"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#12707F"/><stop offset="1" stop-color="#0A3F4C"/></linearGradient></defs><rect width="512" height="512" rx="118" fill="url(#bg1)"/><rect x="126" y="128" width="260" height="256" rx="34" fill="#fff" opacity=".96"/><rect x="168" y="176" width="176" height="26" rx="13" fill="#0E5566" opacity=".22"/><rect x="168" y="243" width="176" height="26" rx="13" fill="#0E5566" opacity=".22"/><rect x="168" y="310" width="110" height="26" rx="13" fill="#0E5566" opacity=".22"/><circle cx="330" cy="330" r="86" fill="#B8862B"/><path d="M292 331l26 26 52-62" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="boot-name">رصد برو</div>
+  <div class="boot-hint">جارٍ التحميل…</div>
+</div>
+
+<div id="app" hidden></div>
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+<div id="print-root"></div>
+
+<noscript><p style="padding:24px;font-size:16px">رصد يحتاج تشغيل الجافاسكربت في المتصفح.</p></noscript>
+<script type="module" src="admin-boot.js"></script>
 </body>
 </html>
