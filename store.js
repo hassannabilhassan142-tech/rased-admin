@@ -1,5 +1,5 @@
 // store.js — حالة التطبيق في الذاكرة + قراءة مُفهرسة من IndexedDB (بدون قراءة كل البيانات)
-import { db, getSettings } from './db.js';
+import { db, getSettings } from './db.js?v=160';
 
 export const state = {
   settings: null,
@@ -44,19 +44,78 @@ export async function loadClass(classId, { force = false } = {}){
   const gradeRows = [];
   await Promise.all(assessments.map(async a => {
     const list = await db.byIndex('grades', 'aid', a.id);
-    for (const g of list) {
-      gradeRows.push(g);
-      if (!grades.has(g.sid)) grades.set(g.sid, new Map());
-      grades.get(g.sid).set(g.aid, g.value);
-    }
+    for (const g of list) gradeRows.push(g);
   }));
+  // صفوف مكررة لنفس الطالب ونفس العمود (معرّفات قديمة بصيغة sid|aid): بناخد الأحدث زمنًا
+  // وبنسيب الباقي مقروء بس مش مؤثر — مفيش أي صف بيتمسح هنا
+  const newest = new Map();   // "aid::sid" → row
+  for (const g of gradeRows){
+    const k = `${g.aid}::${g.sid}`;
+    const prev = newest.get(k);
+    if (!prev || (Number(g.at) || 0) >= (Number(prev.at) || 0)) newest.set(k, g);
+  }
+  for (const g of newest.values()){
+    if (!grades.has(g.sid)) grades.set(g.sid, new Map());
+    grades.get(g.sid).set(g.aid, g.value);
+  }
 
-  const data = { cls, students, assessments, attendance, grades, gradeRows };
+  // الغياب في الامتحان: خانة معلمة absent — بتتحسب صفر وبتتعرض «غائب»
+  const absent = new Map();      // sid → Set(aid)
+  for (const g of gradeRows) {
+    if (g && g.absent) {
+      if (!absent.has(g.sid)) absent.set(g.sid, new Set());
+      absent.get(g.sid).add(g.aid);
+    }
+  }
+  // «بعذر»: الطالب بيتشال من المقام (مش صفر زي الغياب)
+  const excused = new Map();     // sid → Set(aid)
+  for (const g of gradeRows) {
+    if (g && (g.excused || String(g.value || '').trim() === 'ع')) {
+      if (!excused.has(g.sid)) excused.set(g.sid, new Set());
+      excused.get(g.sid).add(g.aid);
+    }
+  }
+  // سبب التظليل: الخانة المظللة بسبب مكتوب — sid → Map(aid → السبب)
+  const shades = new Map();
+  for (const g of gradeRows) {
+    if (g && g.shade) {
+      if (!shades.has(g.sid)) shades.set(g.sid, new Map());
+      shades.get(g.sid).set(g.aid, String(g.shade));
+    }
+  }
+  const data = { cls, students, assessments, attendance, grades, gradeRows, absent, excused, shades };
   state.cache.set(classId, data);
   return data;
 }
 
 export function invalidate(classId){ state.cache.delete(classId); }
+
+export function setShade(classId, sid, aid, reason){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.shades) data.shades = new Map();
+  if (!data.shades.has(sid)) data.shades.set(sid, new Map());
+  const m = data.shades.get(sid);
+  if (reason) m.set(aid, String(reason)); else m.delete(aid);
+}
+
+export function setAbsent(classId, sid, aid, on){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.absent) data.absent = new Map();
+  if (!data.absent.has(sid)) data.absent.set(sid, new Set());
+  const set = data.absent.get(sid);
+  if (on) set.add(aid); else set.delete(aid);
+}
+
+export function setExcused(classId, sid, aid, on){
+  const data = state.cache.get(classId);
+  if (!data) return;
+  if (!data.excused) data.excused = new Map();
+  if (!data.excused.has(sid)) data.excused.set(sid, new Set());
+  const set = data.excused.get(sid);
+  if (on) set.add(aid); else set.delete(aid);
+}
 
 export function setGrade(classId, sid, aid, value){
   const data = state.cache.get(classId);

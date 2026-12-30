@@ -34,6 +34,8 @@ export const TRIAL_FEATURES = ['classes', 'students', 'grade'];
 
 /** مفيش أي حاجة مفتوحة بعد ما التجربة تخلص من غير كود */
 export const FREE_FEATURES = [];
+/** عدد أعمدة الرصد المفتوحة من غير كود = الأسبوع الأول كله */
+export const FREE_COLUMNS = 1;
 
 export function tierInfo(code){
   return PRICES[code] || null;

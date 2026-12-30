@@ -1,10 +1,10 @@
 // views-messages.js — شاشة الرسائل: شات بين المستخدم وصاحب البرنامج
-import { t } from './i18n.js';
-import { escapeHtml, fmtDate } from './util.js';
-import { icon } from './icons.js';
-import { WORKER_URL, deviceCode } from './api.js';
-import { getSettings } from './db.js';
-import { track } from './telemetry.js';
+import { t } from './i18n.js?v=160';
+import { escapeHtml, fmtDate } from './util.js?v=160';
+import { icon } from './icons.js?v=160';
+import { WORKER_URL, deviceCode } from './api.js?v=160';
+import { getSettings } from './db.js?v=160';
+import { track } from './telemetry.js?v=160';
 
 const api = async (path, opts) => {
   const res = await fetch(WORKER_URL + path, opts);

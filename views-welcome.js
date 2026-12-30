@@ -1,8 +1,8 @@
 // views-welcome.js — أول تشغيل: الاسم والرقم، وبعدها شاشة تعريف بالبرنامج والباقات وطرق الدفع
-import { PRICES, SCHOOL_BUNDLES } from './pricing.js';
-import { escapeHtml, toast, fmt } from './util.js';
-import { icon } from './icons.js';
-import { postLead, flushLeadQueue } from './api.js';
+import { PRICES, priceLabel } from './pricing.js?v=160';
+import { escapeHtml, toast, fmt } from './util.js?v=160';
+import { icon } from './icons.js?v=160';
+import { postLead, flushLeadQueue } from './api.js?v=160';
 
 const SUPPORT = '201031006464';
 const INSTAPAY_LINK = 'https://ipn.eg/S/hassan.fatah2098/instapay/0VoBLC';
@@ -13,11 +13,9 @@ const digits = v => String(v || '').replace(/\D/g, '');
 const phoneOk = v => /^01[0125]\d{8}$/.test(digits(v));
 
 const OPTIONS = [
-  { code: 'B', name: 'أساسي', price: PRICES.B.price },
-  { code: 'P', name: 'برو', price: PRICES.P.price },
-  { code: 'BP5', name: 'معلمين — ٥ مقاعد', price: 450 },
-  { code: 'BP10', name: 'معلمين — ١٠ مقاعد', price: 900 },
-  ...SCHOOL_BUNDLES.map(b => ({ code: b.code, name: `مدرسة — حتى ${b.classes} فصل`, price: b.price }))
+  { code: 'B', name: 'أساسي', price: PRICES.B.price, label: priceLabel('B') },
+  { code: 'P', name: 'برو', price: PRICES.P.price, label: priceLabel('P') },
+  { code: 'S', name: 'مدرسة', price: null, label: priceLabel('S') }
 ];
 
 /** الخطوة ١: الاسم والرقم */
@@ -76,7 +74,7 @@ export function renderWelcomeStep(root, { lead, onDone }){
       'أهلاً، عايز أفعّل رصد برو',
       `الاسم: ${lead.name}`,
       `الموبايل: ${lead.phone}`,
-      `الباقة: ${p.name} (${p.price} جنيه/الترم)`
+      `الباقة: ${p.name} (${p.label})`
     ].join('\n');
     return `https://wa.me/${SUPPORT}?text=${encodeURIComponent(msg)}`;
   };
@@ -102,9 +100,9 @@ export function renderWelcomeStep(root, { lead, onDone }){
 
       <div class="card">
         <h3 style="margin-bottom:4px">الباقات</h3>
-        <p class="tiny muted" style="margin-bottom:10px">اختار الباقة اللي تناسبك — التجربة ١٤ يوم بتفتح الرصد بس.</p>
+        <p class="tiny muted" style="margin-bottom:10px">اختار الباقة اللي تناسبك — من غير كود بترصد الأسبوع الأول بس (الأسبوع كله بخاناته).</p>
         <div class="btnrow" id="wl-packs">
-          ${OPTIONS.map(o => `<button class="btn sm" data-p="${o.code}" aria-pressed="${o.code === chosen}">${escapeHtml(o.name)} — ${o.price} ج</button>`).join('')}
+          ${OPTIONS.map(o => `<button class="btn sm" data-p="${o.code}" aria-pressed="${o.code === chosen}">${escapeHtml(o.name)} — ${escapeHtml(o.label)}</button>`).join('')}
         </div>
       </div>
 
@@ -132,7 +130,7 @@ export function renderWelcomeStep(root, { lead, onDone }){
 
       <a class="btn gold block" id="wl-wa" href="${waHref()}" target="_blank" rel="noopener">كلّمني على واتساب</a>
       <button class="btn ghost block" id="wl-later" style="margin-top:10px">ابدأ التجربة دلوقتي</button>
-      <p class="tiny muted" style="text-align:center;margin-top:12px">التجربة ١٤ يوم — الرصد فقط. تقدر تفعّل في أي وقت.</p>
+      <p class="tiny muted" style="text-align:center;margin-top:12px">من غير كود: الرصد في الأسبوع الأول بس. تقدر تفعّل في أي وقت.</p>
     </main>`;
 
   const wa = root.querySelector('#wl-wa');

@@ -3,7 +3,7 @@
 // الكود القديم: RSD-XXXX-XXXX      (بيتقبل ويتحول لكود جديد، عشان حق اللي دفع ما يروحش)
 import { db, getSettings, saveSettings } from './db.js';
 import { WORKER_URL } from './api.js';
-import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, TRIAL_DAYS, TRIAL_FEATURES } from './pricing.js';
+import { FEATURE_TIER, FREE_FEATURES as FREE_TIER_FEATURES, TIER_RANK, TRIAL_DAYS, TRIAL_FEATURES, FREE_COLUMNS } from './pricing.js';
 
 const DEVICE_KEY = 'rased-device-id';   // نفس المفتاح اللي في api.js — رقم جهاز واحد للتطبيق كله
 const DEMO_KEY = 'rased-demo';
@@ -181,6 +181,18 @@ export async function deactivate(){
 }
 
 export const FREE_FEATURES = FREE_TIER_FEATURES;
+
+/** عدد أعمدة الرصد المفتوحة من غير كود: الأسبوع الأول كله. مفيش تجربة بمدة. */
+export async function freeColumnLimit(){
+  if (isDemoMode()) return Infinity;
+  const a = await getActivation();
+  return a.active ? Infinity : FREE_COLUMNS;
+}
+
+/** هل العمود رقم index مفتوح للإدخال دلوقتي؟ */
+export async function columnAllowed(index){
+  return Number(index) < await freeColumnLimit();
+}
 
 /** حالة التجربة: أسبوعين من أول تشغيل، والرصد بس */
 export async function trialInfo(){
