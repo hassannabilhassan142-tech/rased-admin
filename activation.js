@@ -105,7 +105,8 @@ const PUBLIC_JWK = { kty: 'EC', crv: 'P-256', x: 'NCAT66JgQHTwMmOKO-v91RgX8eYded
 
 function b64urlToBytes(str){
   const b = str.replace(/-/g, '+').replace(/_/g, '/');
-  const bin = atob(b + '==='.slice((b.length + 3) % 4));
+  const pad = (4 - (b.length % 4)) % 4;
+  const bin = atob(b + '='.repeat(pad));
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 
